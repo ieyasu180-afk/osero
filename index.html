@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>進化系ボードゲーム（オセロ＆将棋）</title>
+<title>進化系ボードゲーム（オセロ＆将棋・朝倉将棋）</title>
 <style>
   :root {
     --board-bg: #1b6b3a;
@@ -443,6 +443,17 @@
     opacity: 0.35;
     cursor: not-allowed;
   }
+  .variant-note-box {
+    background: rgba(243, 156, 18, 0.12);
+    border: 1px solid rgba(243, 156, 18, 0.45);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 0.76rem;
+    color: #ffe5b4;
+    text-align: left;
+    line-height: 1.45;
+    margin-top: 4px;
+  }
   .handicap-box {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid #3a3f5c;
@@ -643,12 +654,27 @@
     <div class="modal-content">
       <h2>対局設定</h2>
 
-      <!-- ステップ1：基本設定（ゲーム・対戦スタイル・先後のみ） -->
+      <!-- ステップ1：基本設定（ゲーム・将棋種別・対戦スタイル・先後） -->
       <div id="base-setup-section">
         <div class="section-label">1. ゲームを選択</div>
         <div class="select-row">
           <button id="game-othello" class="opt-btn selected" onclick="selectGameType('othello')">オセロ</button>
           <button id="game-shogi" class="opt-btn" onclick="selectGameType('shogi')">将棋</button>
+        </div>
+
+        <!-- 将棋選択時のみ表示：普通の将棋 or 朝倉将棋 -->
+        <div id="shogi-variant-section" class="hidden">
+          <div class="section-label">将棋のルール種別を選択</div>
+          <div class="select-row">
+            <button id="variant-standard" class="opt-btn selected" onclick="selectShogiVariant('standard')">普通の将棋</button>
+            <button id="variant-asakura" class="opt-btn" onclick="selectShogiVariant('asakura')">朝倉将棋</button>
+          </div>
+          <div id="asakura-rule-preview" class="variant-note-box hidden">
+            <strong>【朝倉将棋ルール】</strong><br>
+            ① 各自の王・玉のすぐ前に<strong>『酔』</strong>（後ろ以外の7方向移動）を配置。<br>
+            ② 成ると<strong>『太』</strong>（王と同じ全8方向）になり、王を取られても『太』が取られるまで負けない！<br>
+            ③ 相手の『酔』『太』を取っても持ち駒にならず消滅（復活なし）。
+          </div>
         </div>
 
         <div id="battle-type-section">
@@ -669,7 +695,7 @@
 
         <div style="margin-top: 14px;">
           <button id="confirm-match-btn" class="btn shop-btn" style="width: 100%; padding: 12px;" onclick="confirmBaseMatch()">
-            この対戦設定で決定 → ハンデ設定へ
+            このオセロの試合で決定 → ハンデ設定へ
           </button>
         </div>
       </div>
@@ -888,17 +914,17 @@
 
 <script>
   // =========================================================
-  // 共通設定＆ステップ進行管理（オセロ・将棋共通フロー）
+  // 共通設定＆ステップ進行管理
   // =========================================================
-  let gameType = 'othello'; // 'othello' | 'shogi'
-  let gameMode = 'evolved'; // 'normal' | 'evolved'
-  let battleType = 'bot';   // 'pvp' | 'bot'
-  let turnOrder = 'first';  // 'first' | 'second'
+  let gameType = 'othello';        // 'othello' | 'shogi'
+  let shogiVariant = 'standard';   // 'standard' | 'asakura'
+  let gameMode = 'evolved';        // 'normal' | 'evolved'
+  let battleType = 'bot';          // 'pvp' | 'bot'
+  let turnOrder = 'first';         // 'first' | 'second'
   let isGameOver = true;
   let isBotThinking = false;
 
-  // 共通セットアップステップ:
-  // 'base' -> 'handicap' -> 'mode' -> ('shogi_500pt')
+  // 共通セットアップステップ: 'base' -> 'handicap' -> 'mode' -> ('shogi_500pt')
   let setupStep = 'base';
 
   // オセロ用ハンデ
@@ -1017,7 +1043,8 @@
   }
 
   function renderShogiHandicapStep() {
-    const modeLabel = battleType === 'bot' ? '1人対戦（Bot戦）' : '2人対戦';
+    const variantPrefix = shogiVariant === 'asakura' ? '朝倉将棋・' : '';
+    const modeLabel = battleType === 'bot' ? `${variantPrefix}1人対戦` : `${variantPrefix}2人対戦`;
     const roleName = getShogiRoleLabel(shogiHandicapSubStep);
     document.getElementById('shogi-hc-step-title').textContent = `${modeLabel}：${roleName}のハンデ`;
     document.getElementById('shogi-hc-step-progress').textContent = `${shogiHandicapSubStep} / 2`;
@@ -1182,6 +1209,26 @@
     }
   }
 
+  function updateShogiVariantUI() {
+    const variantSec = document.getElementById('shogi-variant-section');
+    const asakuraNote = document.getElementById('asakura-rule-preview');
+    variantSec.classList.toggle('hidden', gameType !== 'shogi');
+
+    document.getElementById('variant-standard').classList.toggle('selected', shogiVariant === 'standard');
+    document.getElementById('variant-asakura').classList.toggle('selected', shogiVariant === 'asakura');
+    asakuraNote.classList.toggle('hidden', shogiVariant !== 'asakura');
+
+    if (gameType === 'shogi') {
+      if (shogiVariant === 'asakura') {
+        document.getElementById('desc-normal').textContent = '朝倉将棋ルール（酔・太あり）。相手の王と太の両方を取った方の勝ち。';
+        document.getElementById('desc-evolved').textContent = '朝倉将棋＋ポイント買い物！『酔』『太』を取っても持ち駒にはならず消滅します。';
+      } else {
+        document.getElementById('desc-normal').textContent = '通常の将棋。相手の王（玉）を取った方の勝ち。';
+        document.getElementById('desc-evolved').textContent = '駒を取ってポイントを貯め、「買い物」で駒購入や二手指し・全成などの特殊効果を購入！';
+      }
+    }
+  }
+
   function updateTurnOrderUI() {
     const orderSection = document.getElementById('turn-order-section');
     const orderLabel = document.getElementById('turn-order-label');
@@ -1203,11 +1250,24 @@
       orderSection.classList.add('hidden');
     }
 
-    document.getElementById('confirm-match-btn').textContent =
-      gameType === 'othello' ? 'このオセロの試合で決定 → ハンデ設定へ' : 'この将棋の試合で決定 → ハンデ設定へ';
+    if (gameType === 'othello') {
+      document.getElementById('confirm-match-btn').textContent = 'このオセロの試合で決定 → ハンデ設定へ';
+    } else {
+      const vName = shogiVariant === 'asakura' ? '朝倉将棋' : '普通の将棋';
+      document.getElementById('confirm-match-btn').textContent = `この${vName}の試合で決定 → ハンデ設定へ`;
+    }
 
+    updateShogiVariantUI();
     updateOthelloHandicapUI();
     syncSetupModalVisibility();
+  }
+
+  function selectShogiVariant(variant) {
+    shogiVariant = variant;
+    setupStep = 'base';
+    shogiHandicapSubStep = 1;
+    shogi500PtTarget = 'none';
+    updateTurnOrderUI();
   }
 
   function selectTurnOrder(order) {
@@ -1231,9 +1291,6 @@
     if (type === 'othello') {
       document.getElementById('desc-normal').textContent = '最終的に盤面の石の数が多い方が勝ち。';
       document.getElementById('desc-evolved').textContent = '1枚返す毎に10pt！角を取るとそのターンの獲得ポイントが2倍！';
-    } else {
-      document.getElementById('desc-normal').textContent = '通常の将棋。相手の王（玉）を取った方の勝ち。';
-      document.getElementById('desc-evolved').textContent = '駒を取ってポイントを貯め、「買い物」で駒購入や二手指し・全成などの特殊効果を購入！';
     }
     updateTurnOrderUI();
   }
@@ -1263,9 +1320,17 @@
     gameMode = mode;
     document.getElementById('mode-modal').classList.add('hidden');
 
-    document.getElementById('main-title').textContent = gameType === 'othello' ? 'OTHELLO' : 'SHOGI';
-    document.getElementById('current-mode-badge').textContent =
-      mode === 'normal' ? '通常モード' : '進化版モード';
+    if (gameType === 'othello') {
+      document.getElementById('main-title').textContent = 'OTHELLO';
+      document.getElementById('current-mode-badge').textContent =
+        mode === 'normal' ? '通常モード' : '進化版モード';
+    } else {
+      const vTitle = shogiVariant === 'asakura' ? 'ASAKURA SHOGI' : 'SHOGI';
+      const vBadge = shogiVariant === 'asakura' ? '朝倉将棋' : '普通の将棋';
+      document.getElementById('main-title').textContent = vTitle;
+      document.getElementById('current-mode-badge').textContent =
+        `${vBadge}（${mode === 'normal' ? '通常' : '進化版'}）`;
+    }
 
     const hcBadge = document.getElementById('current-handicap-badge');
     const hcText = getHandicapBadgeText();
@@ -1772,20 +1837,21 @@
 
 
   // =========================================================
-  // 2. 将棋実装（2人対戦 & 将棋Bot戦 + 個別ハンデ）
+  // 2. 将棋＆朝倉将棋実装
   // =========================================================
   const SENTE = 1; // 先手（下側・王）
   const GOTE = 2;  // 後手（上側・玉）
 
   const PIECE_INFO = {
-    FU: { name: '歩', promName: '成', points: 5,  baseVal: 100,  promVal: 420, canPromote: true },
-    KY: { name: '香', promName: '成', points: 10, baseVal: 220,  promVal: 520, canPromote: true },
-    KE: { name: '桂', promName: '成', points: 10, baseVal: 240,  promVal: 530, canPromote: true },
-    GI: { name: '銀', promName: '成', points: 15, baseVal: 360,  promVal: 540, canPromote: true },
-    KI: { name: '金', promName: '金', points: 20, baseVal: 450,  promVal: 450, canPromote: false },
-    KA: { name: '角', promName: '馬', points: 30, baseVal: 650,  promVal: 880, canPromote: true },
-    HI: { name: '飛', promName: '龍', points: 30, baseVal: 750,  promVal: 980, canPromote: true },
-    OU: { name: '王', promName: '王', points: 0,  baseVal: 10000,promVal: 10000, canPromote: false }
+    FU: { name: '歩', promName: '成', points: 5,  baseVal: 100,   promVal: 420,   canPromote: true },
+    KY: { name: '香', promName: '成', points: 10, baseVal: 220,   promVal: 520,   canPromote: true },
+    KE: { name: '桂', promName: '成', points: 10, baseVal: 240,   promVal: 530,   canPromote: true },
+    GI: { name: '銀', promName: '成', points: 15, baseVal: 360,   promVal: 540,   canPromote: true },
+    KI: { name: '金', promName: '金', points: 20, baseVal: 450,   promVal: 450,   canPromote: false },
+    KA: { name: '角', promName: '馬', points: 30, baseVal: 650,   promVal: 880,   canPromote: true },
+    HI: { name: '飛', promName: '龍', points: 30, baseVal: 750,   promVal: 980,   canPromote: true },
+    SU: { name: '酔', promName: '太', points: 25, baseVal: 520,   promVal: 9500,  canPromote: true },
+    OU: { name: '王', promName: '王', points: 0,  baseVal: 10000, promVal: 10000, canPromote: false }
   };
 
   const SHOP_PIECES = ['FU', 'KY', 'KE', 'GI', 'KI', 'KA', 'HI'];
@@ -1832,6 +1898,27 @@
     return piece.promoted ? info.promName : info.name;
   }
 
+  function isRoyalPiece(piece) {
+    if (!piece) return false;
+    if (piece.type === 'OU') return true;
+    // 朝倉将棋：『酔』が成って『太』になると王（玉）と同じ扱い
+    if (piece.type === 'SU' && piece.promoted) return true;
+    return false;
+  }
+
+  function countRoyalsOnBoard(boardRef, player) {
+    let count = 0;
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = boardRef[r][c];
+        if (p && p.owner === player && isRoyalPiece(p)) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
   function getPieceValue(piece) {
     if (!piece) return 0;
     const info = PIECE_INFO[piece.type];
@@ -1874,6 +1961,12 @@
     sBoard[7][1] = { owner: SENTE, type: 'KA', promoted: false };
     sBoard[7][7] = { owner: SENTE, type: 'HI', promoted: false };
 
+    // 朝倉将棋：各自の王・玉のすぐ前に『酔』を配置
+    if (shogiVariant === 'asakura') {
+      sBoard[1][4] = { owner: GOTE, type: 'SU', promoted: false };
+      sBoard[7][4] = { owner: SENTE, type: 'SU', promoted: false };
+    }
+
     const removedBySide = {
       [SENTE]: convertHandicapSetToPieceTypes(getShogiRemovedSetForSide(SENTE)),
       [GOTE]: convertHandicapSetToPieceTypes(getShogiRemovedSetForSide(GOTE))
@@ -1882,7 +1975,7 @@
     for (let r = 0; r < 9; r++) {
       for (let c = 0; c < 9; c++) {
         const p = sBoard[r][c];
-        if (p && p.type !== 'OU' && removedBySide[p.owner].has(p.type)) {
+        if (p && p.type !== 'OU' && p.type !== 'SU' && removedBySide[p.owner].has(p.type)) {
           sBoard[r][c] = null;
         }
       }
@@ -1939,12 +2032,19 @@
     if (goteDescList.length > 0) hcNotes.push(`<strong>${sPlayerLabel(GOTE)}</strong>：${goteDescList.join(' / ')}`);
 
     const hcNote = hcNotes.length > 0 ? `<br>・ハンデ：${hcNotes.join(' ／ ')}` : '';
+    const asakuraExtra = shogiVariant === 'asakura'
+      ? `<br>・<strong>朝倉将棋特別ルール</strong>：王・玉の前の<strong>『酔』</strong>は後ろ以外の7方向に移動でき、成ると<strong>『太』</strong>（全8方向）になります。『太』がいる間は王を取られても負けず、相手の『酔』『太』を取っても持ち駒にならず消滅します。`
+      : '';
 
     const box = document.getElementById('rules-box');
+    const titleHeader = shogiVariant === 'asakura' ? '朝倉将棋' : '将棋';
     if (gameMode === 'normal') {
-      box.innerHTML = `<strong>【将棋：通常モード】</strong><br>相手の王（玉）を取ったプレイヤーの勝利です。${hcNote}`;
+      const winText = shogiVariant === 'asakura'
+        ? '相手の王（玉）と『太』（成っている場合）の両方を取ったプレイヤーの勝利です。'
+        : '相手の王（玉）を取ったプレイヤーの勝利です。';
+      box.innerHTML = `<strong>【${titleHeader}：通常モード】</strong><br>${winText}${asakuraExtra}${hcNote}`;
     } else {
-      box.innerHTML = `<strong>【将棋：進化版ルール】</strong><br>・相手の駒を取るとポイント獲得（歩5 / 香桂10 / 銀15 / 金20 / 飛角30）。<br>・自分の番に<strong>「買い物をする」</strong>から駒や特殊効果（成り・成範囲拡大・二歩解禁・二手指し・全成）を購入できます！${hcNote}`;
+      box.innerHTML = `<strong>【${titleHeader}：進化版ルール】</strong><br>・相手の駒を取るとポイント獲得（歩5 / 香桂10 / 銀15 / 金20 / 酔25 / 飛角30）。<br>・自分の番に<strong>「買い物をする」</strong>から駒や特殊効果（成り・成範囲拡大・二歩解禁・二手指し・全成）を購入できます！${asakuraExtra}${hcNote}`;
     }
 
     const startMsg = hcNotes.length > 0
@@ -2043,6 +2143,16 @@
         break;
       case 'KI':
         for (const [dr, dc] of goldSteps) addStep(dr, dc);
+        break;
+      case 'SU':
+        // 酔：後ろ（-forward, 0）以外の7方向 / 成ると『太』で王と同じ全8方向
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            if (!piece.promoted && dr === -forward && dc === 0) continue;
+            addStep(dr, dc);
+          }
+        }
         break;
       case 'OU':
         for (let dr = -1; dr <= 1; dr++) {
@@ -2215,6 +2325,7 @@
   function sFinalizeBoardMove(fromR, fromC, toR, toC, doPromote) {
     const piece = sBoard[fromR][fromC];
     const captured = sBoard[toR][toC];
+    const oppPlayer = sCurrentPlayer === SENTE ? GOTE : SENTE;
 
     if (doPromote && PIECE_INFO[piece.type].canPromote) {
       piece.promoted = true;
@@ -2227,24 +2338,36 @@
     sValidTargets = [];
 
     let gainedPt = 0;
+    let specialCaptureNote = '';
+
     if (captured) {
-      if (captured.type === 'OU') {
-        isGameOver = true;
-        isBotThinking = false;
-        renderShogi();
-        setMessage(`王手・詰み！ ${sPlayerLabel(sCurrentPlayer)}の勝利！`, true);
-        return;
-      }
-
-      sHands[sCurrentPlayer][captured.type] = (sHands[sCurrentPlayer][captured.type] || 0) + 1;
-
       if (gameMode === 'evolved') {
         gainedPt = PIECE_INFO[captured.type].points;
         sPoints[sCurrentPlayer] += gainedPt;
       }
+
+      if (isRoyalPiece(captured)) {
+        const remainingOppRoyals = countRoyalsOnBoard(sBoard, oppPlayer);
+        if (remainingOppRoyals === 0) {
+          isGameOver = true;
+          isBotThinking = false;
+          renderShogi();
+          setMessage(`王手・詰み！ ${sPlayerLabel(sCurrentPlayer)}の勝利！`, true);
+          return;
+        } else {
+          const capName = getPieceDisplayChar(captured);
+          const surviveName = captured.type === 'OU' ? '『太』' : '王（玉）';
+          specialCaptureNote = `⚔️相手の「${capName}」を撃破！ ただし${surviveName}が残っているため対局続行！ `;
+        }
+      } else if (captured.type === 'SU') {
+        // 朝倉将棋：『酔』を取っても持ち駒にならず盤面から消滅
+        specialCaptureNote = `💨相手の「酔」を撃破！（持ち駒にはならず消滅） `;
+      } else {
+        sHands[sCurrentPlayer][captured.type] = (sHands[sCurrentPlayer][captured.type] || 0) + 1;
+      }
     }
 
-    sAdvanceTurn(gainedPt);
+    sAdvanceTurn(gainedPt, specialCaptureNote);
   }
 
   function sExecuteDropMove(type, toR, toC) {
@@ -2263,17 +2386,17 @@
     sSelected = null;
     sValidTargets = [];
 
-    sAdvanceTurn(0);
+    sAdvanceTurn(0, '');
   }
 
-  function sAdvanceTurn(gainedPt) {
+  function sAdvanceTurn(gainedPt, specialCaptureNote = '') {
     const actorName = sPlayerLabel(sCurrentPlayer);
     sRemainingMovesInTurn--;
     sTurnCount++;
 
     if (sRemainingMovesInTurn > 0) {
       const ptText = gainedPt > 0 ? `+${gainedPt}pt獲得！ ` : '';
-      setMessage(`${ptText}⚡二手指し効果！ 続けて${actorName}がもう1手指せます`, true);
+      setMessage(`${specialCaptureNote}${ptText}⚡二手指し効果！ 続けて${actorName}がもう1手指せます`, true);
       renderShogi();
       if (isBotShogiTurn()) {
         scheduleShogiBotMove();
@@ -2285,7 +2408,10 @@
     sRemainingMovesInTurn = 1;
     const nextName = sPlayerLabel(sCurrentPlayer);
 
-    if (gainedPt > 0) {
+    if (specialCaptureNote) {
+      const ptText = gainedPt > 0 ? `(+${gainedPt}pt) ` : '';
+      setMessage(`${specialCaptureNote}${ptText}次は${nextName}の番`, true);
+    } else if (gainedPt > 0) {
       setMessage(`${actorName}が +${gainedPt}pt 獲得！ 次は${nextName}の番`);
     } else {
       setMessage(`${nextName}の番です`);
@@ -2299,7 +2425,7 @@
   }
 
   // =========================================================
-  // 将棋Bot（攻め方・守り方・囲い/戦法・進化版ショップ対応）
+  // 将棋・朝倉将棋Bot
   // =========================================================
   function scheduleShogiBotMove() {
     const botSide = getBotShogiSide();
@@ -2354,7 +2480,7 @@
       return true;
     }
 
-    if (pt >= 170 && sRemainingMovesInTurn < 2 && pt >= 220) {
+    if (pt >= 220 && sRemainingMovesInTurn < 2) {
       sPoints[botSide] -= 170;
       sRemainingMovesInTurn = 2;
       setMessage(`⚡${sPlayerLabel(botSide)}が「二手指し」を購入！`, true);
@@ -2424,7 +2550,7 @@
     for (let r = 0; r < 9; r++) {
       for (let c = 0; c < 9; c++) {
         const p = boardRef[r][c];
-        if (p && p.owner === player && p.type === 'OU') {
+        if (p && p.owner === player && isRoyalPiece(p)) {
           return { r, c };
         }
       }
@@ -2549,6 +2675,11 @@
 
   function evaluateShogiBoardState(boardRef, handsRef, botSide) {
     const oppSide = botSide === SENTE ? GOTE : SENTE;
+    const botRoyals = countRoyalsOnBoard(boardRef, botSide);
+    const oppRoyals = countRoyalsOnBoard(boardRef, oppSide);
+    if (oppRoyals === 0) return 999999;
+    if (botRoyals === 0) return -999999;
+
     let total = 0;
 
     for (let r = 0; r < 9; r++) {
@@ -2558,12 +2689,12 @@
         let val = getPieceValue(p);
 
         const inEnemyCamp = p.owner === SENTE ? r <= 2 : r >= 6;
-        if (inEnemyCamp && p.type !== 'OU') {
-          val += p.type === 'HI' || p.type === 'KA' ? 85 : 40;
+        if (inEnemyCamp && !isRoyalPiece(p)) {
+          val += (p.type === 'HI' || p.type === 'KA' || p.type === 'SU') ? 95 : 40;
         }
 
         const threat = getThreatInfoOnSquare(boardRef, r, c, p.owner);
-        if (threat.attacked && p.type !== 'OU') {
+        if (threat.attacked && !isRoyalPiece(p)) {
           if (threat.defendersCount === 0) {
             val -= val * 0.85;
           } else if (threat.minAttackerVal < val) {
@@ -2594,7 +2725,6 @@
   function shouldBotPromoteMove(fromR, fromC, toR, toC) {
     const piece = sBoard[fromR][fromC];
     if (!piece || !PIECE_INFO[piece.type].canPromote || piece.promoted) return false;
-    if (mustPromote(piece, toR)) return true;
     return true;
   }
 
@@ -2652,7 +2782,8 @@
       }
       nextBoard[action.toR][action.toC] = moved;
       nextBoard[action.fromR][action.fromC] = null;
-      if (captured && captured.type !== 'OU') {
+      // 王・玉・酔・太は持ち駒にならない
+      if (captured && !isRoyalPiece(captured) && captured.type !== 'SU') {
         nextHands[player][captured.type] = (nextHands[player][captured.type] || 0) + 1;
       }
     } else if (action.kind === 'hand') {
@@ -2678,7 +2809,7 @@
     for (const att of attacks) {
       const target = nextBoard[att.r][att.c];
       if (!target || target.owner !== opp) continue;
-      if (target.type === 'OU') {
+      if (isRoyalPiece(target)) {
         bonus += 130;
       } else {
         valuableTargets.push(getPieceValue(target));
@@ -2693,7 +2824,7 @@
 
     if (gameMode === 'evolved') {
       const captured = sBoard[toR] && sBoard[toR][toC];
-      if (captured && captured.owner === opp && captured.type !== 'OU') {
+      if (captured && captured.owner === opp && !isRoyalPiece(captured)) {
         bonus += PIECE_INFO[captured.type].points * 2.5;
       }
     }
@@ -2712,7 +2843,7 @@
     for (const act of actions) {
       const { nextBoard, nextHands, captured } = simulateShogiAction(sBoard, sHands, botSide, act);
 
-      if (captured && captured.type === 'OU') {
+      if (countRoyalsOnBoard(nextBoard, oppSide) === 0) {
         return act;
       }
 
@@ -2743,7 +2874,7 @@
             const sim2 = simulateShogiAction(nextBoard, nextHands, oppSide, oa);
             let quickOppGain = 0;
             if (sim2.captured) {
-              quickOppGain += sim2.captured.type === 'OU' ? 100000 : getPieceValue(sim2.captured);
+              quickOppGain += isRoyalPiece(sim2.captured) ? 100000 : getPieceValue(sim2.captured);
             }
             return { oa, sim2, quickOppGain };
           })
@@ -2751,7 +2882,7 @@
           .slice(0, 14);
 
         for (const item of sortedOpp) {
-          if (item.sim2.captured && item.sim2.captured.type === 'OU') {
+          if (countRoyalsOnBoard(item.sim2.nextBoard, botSide) === 0) {
             worstBotScoreAfterOpp = -99999;
             break;
           }
@@ -3015,18 +3146,25 @@
     document.getElementById('card-p1').classList.toggle('turn', !isGameOver && sCurrentPlayer === SENTE);
     document.getElementById('card-p2').classList.toggle('turn', !isGameOver && sCurrentPlayer === GOTE);
 
+    const senteRoyalCount = countRoyalsOnBoard(sBoard, SENTE);
+    const goteRoyalCount = countRoyalsOnBoard(sBoard, GOTE);
+    const asakuraSub1 = shogiVariant === 'asakura' ? ` (王系:${senteRoyalCount})` : '';
+    const asakuraSub2 = shogiVariant === 'asakura' ? ` (玉系:${goteRoyalCount})` : '';
+
     if (gameMode === 'normal') {
       document.getElementById('score-p1').textContent = '先手 (王)';
-      document.getElementById('sub-p1').textContent = '通常ルール';
+      document.getElementById('sub-p1').textContent = `通常ルール${asakuraSub1}`;
       document.getElementById('score-p2').textContent = '後手 (玉)';
-      document.getElementById('sub-p2').textContent = '通常ルール';
+      document.getElementById('sub-p2').textContent = `通常ルール${asakuraSub2}`;
       document.getElementById('buffs-p1').innerHTML = '';
       document.getElementById('buffs-p2').innerHTML = '';
     } else {
       document.getElementById('score-p1').textContent = `${sPoints[SENTE]} pt`;
-      document.getElementById('sub-p1').textContent = sCurrentPlayer === SENTE && sRemainingMovesInTurn === 2 ? '残り2手' : '進化版';
+      document.getElementById('sub-p1').textContent =
+        (sCurrentPlayer === SENTE && sRemainingMovesInTurn === 2 ? '残り2手' : '進化版') + asakuraSub1;
       document.getElementById('score-p2').textContent = `${sPoints[GOTE]} pt`;
-      document.getElementById('sub-p2').textContent = sCurrentPlayer === GOTE && sRemainingMovesInTurn === 2 ? '残り2手' : '進化版';
+      document.getElementById('sub-p2').textContent =
+        (sCurrentPlayer === GOTE && sRemainingMovesInTurn === 2 ? '残り2手' : '進化版') + asakuraSub2;
 
       renderBuffTags('buffs-p1', SENTE);
       renderBuffTags('buffs-p2', GOTE);
