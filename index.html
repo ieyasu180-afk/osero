@@ -444,17 +444,6 @@
   .ttt-mark.size-1 { font-size: 1.9rem; }
   .ttt-mark.size-2 { font-size: 3.1rem; }
   .ttt-mark.size-3 { font-size: 4.5rem; }
-  .ttt-stack-badge {
-    position: absolute;
-    bottom: 4px;
-    right: 6px;
-    font-size: 0.65rem;
-    background: rgba(0,0,0,0.55);
-    color: #ffd166;
-    padding: 1px 5px;
-    border-radius: 4px;
-    pointer-events: none;
-  }
 
   /* コントロールボタン */
   .controls {
@@ -2406,14 +2395,6 @@
   function cloneShogiBoard(src) { return src.map(row => row.map(cell => (cell ? { ...cell } : null))); }
   function cloneShogiHands(src) { return { [SENTE]: { ...src[SENTE] }, [GOTE]: { ...src[GOTE] } }; }
 
-  function findKingPos(boardRef, player) {
-    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
-      const p = boardRef[r][c];
-      if (p && p.owner === player && isRoyalPiece(p)) return { r, c };
-    }
-    return null;
-  }
-
   function getAttackersToSquare(boardRef, targetR, targetC, attackerOwner) {
     const attackers = [];
     for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
@@ -2689,11 +2670,11 @@
   ];
   const TTT_SIZE_LABEL = { 1: '小', 2: '中', 3: '大' };
 
-  let tBoard = []; // 各マスはスタック配列 [{player, size}, ...]
+  let tBoard = [];
   let tHands = { [T_P1]: {}, [T_P2]: {} };
   let tCurrentPlayer = T_P1;
   let tTurnCount = 0;
-  let tSelected = null; // { kind: 'hand', size } | { kind: 'board', idx }
+  let tSelected = null;
   let tWinLine = null;
 
   function getHumanTttSide() { return turnOrder === 'first' ? T_P1 : T_P2; }
@@ -2784,7 +2765,6 @@
       return moves;
     }
 
-    // 手持ちから配置
     for (const size of [3, 2, 1]) {
       if ((handsRef[player][size] || 0) <= 0) continue;
       for (let i = 0; i < 9; i++) {
@@ -2794,7 +2774,6 @@
       }
     }
 
-    // 盤上から移動
     for (let from = 0; from < 9; from++) {
       const top = tTopPiece(boardRef, from);
       if (!top || top.player !== player) continue;
@@ -2846,7 +2825,6 @@
       return;
     }
 
-    // すでに選択中で、置ける先をクリックしたら実行
     if (tSelected) {
       if (tSelected.kind === 'hand') {
         if (tCanPlaceOn(tBoard, idx, tSelected.size, tTurnCount, tCurrentPlayer === T_P1)) {
@@ -2865,7 +2843,6 @@
       }
     }
 
-    // 盤上の自分の駒を選択
     const top = tTopPiece(tBoard, idx);
     if (top && top.player === tCurrentPlayer) {
       tSelected = { kind: 'board', idx };
@@ -2941,14 +2918,12 @@
     const moves = tGetAllMoves(tBoard, tHands, botSide, tTurnCount);
     if (moves.length === 0) return null;
 
-    // 1. 自分が即勝ちできる手があれば最優先
     for (const m of moves) {
       const { nb } = tApplyMoveSim(tBoard, tHands, botSide, m);
       const w = tFindWinner(nb);
       if (w && w.winner === botSide) return m;
     }
 
-    // 2. 次に置かれたら負ける箇所を必ず潰す（相手の即勝ち手を防ぐ）
     const safeMoves = moves.filter(m => {
       const { nb, nh } = tApplyMoveSim(tBoard, tHands, botSide, m);
       const oppMoves = tGetAllMoves(nb, nh, oppSide, tTurnCount + 1);
@@ -2962,7 +2937,6 @@
 
     const pool = safeMoves.length > 0 ? safeMoves : moves;
 
-    // 3. 中央 → 角 → 大きい駒の温存・リーチ作成で評価
     let bestMove = pool[0], bestScore = -Infinity;
     for (const m of pool) {
       let score = 0;
@@ -2971,7 +2945,6 @@
       if (m.to === 4) score += 35;
       if ([0, 2, 6, 8].includes(m.to)) score += 20;
 
-      // 自分の2連リーチ数を評価
       for (const line of TTT_LINES) {
         const tops = line.map(i => tTopPiece(nb, i));
         const myCount = tops.filter(p => p && p.player === botSide).length;
@@ -2981,9 +2954,9 @@
       }
 
       if (tttVariant === 'evolved') {
-        if (m.kind === 'hand') score -= m.size * 3; // 大を無駄遣いしすぎない
+        if (m.kind === 'hand') score -= m.size * 3;
         const prevTop = tTopPiece(tBoard, m.to);
-        if (prevTop && prevTop.player === oppSide) score += 22; // 相手の駒を隠す手を加点
+        if (prevTop && prevTop.player === oppSide) score += 22;
       }
 
       score += (Math.random() - 0.5) * 4;
@@ -3013,7 +2986,6 @@
         cell.classList.add('selected');
       }
 
-      // 移動・配置先のハイライト
       if (!isGameOver && tSelected) {
         const sizeToCheck = tSelected.kind === 'hand' ? tSelected.size : (tTopPiece(tBoard, tSelected.idx)?.size || 0);
         if (tSelected.kind === 'hand' || tSelected.idx !== i) {
@@ -3029,13 +3001,6 @@
         mark.className = `ttt-mark ${top.player === T_P1 ? 'p1' : 'p2'} size-${top.size}`;
         mark.textContent = top.player === T_P1 ? '○' : '×';
         cell.appendChild(mark);
-
-        if (tttVariant === 'evolved' && tBoard[i].length > 1) {
-          const badge = document.createElement('span');
-          badge.className = 'ttt-stack-badge';
-          badge.textContent = `重:${tBoard[i].length}`;
-          cell.appendChild(badge);
-        }
       }
 
       cell.onclick = () => tHandleCellClick(i);
