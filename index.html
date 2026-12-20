@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>進化系ボードゲーム（オセロ＆将棋・朝倉将棋）</title>
+<title>進化系ボードゲーム（オセロ＆将棋・朝倉将棋＆マルバツ）</title>
 <style>
   :root {
     --board-bg: #1b6b3a;
@@ -300,8 +300,6 @@
     from { box-shadow: inset 0 0 4px #00b4d8; }
     to { box-shadow: inset 0 0 14px #0077b6; }
   }
-
-  /* 五角形の将棋駒 */
   .shogi-piece {
     width: 84%;
     height: 88%;
@@ -322,6 +320,140 @@
   }
   .shogi-piece.promoted {
     color: #b51717;
+  }
+
+  /* ================= マルバツ盤面＆持ち駒 ================= */
+  .ttt-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 420px;
+    gap: 10px;
+  }
+  .ttt-tray {
+    width: 100%;
+    background: #16213e;
+    border: 2px solid #3a3f5c;
+    border-radius: 10px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ttt-tray-label {
+    font-size: 0.8rem;
+    font-weight: bold;
+    color: #ccc;
+    white-space: nowrap;
+  }
+  .ttt-tray-pieces {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .ttt-tray-btn {
+    background: #22223b;
+    border: 2px solid #4a4e69;
+    border-radius: 8px;
+    color: #fff;
+    padding: 5px 10px;
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.88rem;
+  }
+  .ttt-tray-btn.p1 { color: #ff6b81; }
+  .ttt-tray-btn.p2 { color: #4ecdc4; }
+  .ttt-tray-btn.selected {
+    border-color: var(--accent);
+    background: #2c2f55;
+    box-shadow: 0 0 10px rgba(243, 156, 18, 0.45);
+  }
+  .ttt-tray-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .ttt-board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    width: 82vw;
+    height: 82vw;
+    max-width: 340px;
+    max-height: 340px;
+    background: #0f3460;
+    border: 5px solid #e94560;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  }
+  .ttt-cell {
+    border: 2px solid #16213e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    background: #1a1a2e;
+    transition: background 0.18s;
+  }
+  .ttt-cell:hover {
+    background: #232342;
+  }
+  .ttt-cell.selected {
+    background: rgba(243, 156, 18, 0.28);
+    box-shadow: inset 0 0 0 3px var(--accent);
+  }
+  .ttt-cell.valid-target {
+    background: rgba(46, 204, 113, 0.18);
+  }
+  .ttt-cell.restricted::after {
+    content: '禁止';
+    position: absolute;
+    font-size: 0.78rem;
+    font-weight: bold;
+    color: rgba(255, 117, 143, 0.75);
+    bottom: 6px;
+  }
+  .ttt-cell.win-cell {
+    background: rgba(243, 156, 18, 0.32);
+  }
+  .ttt-cell-num {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.28);
+    pointer-events: none;
+  }
+  .ttt-mark {
+    font-weight: 900;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .ttt-mark.p1 { color: #ff6b81; }
+  .ttt-mark.p2 { color: #4ecdc4; }
+  .ttt-mark.size-1 { font-size: 1.9rem; }
+  .ttt-mark.size-2 { font-size: 3.1rem; }
+  .ttt-mark.size-3 { font-size: 4.5rem; }
+  .ttt-stack-badge {
+    position: absolute;
+    bottom: 4px;
+    right: 6px;
+    font-size: 0.65rem;
+    background: rgba(0,0,0,0.55);
+    color: #ffd166;
+    padding: 1px 5px;
+    border-radius: 4px;
+    pointer-events: none;
   }
 
   /* コントロールボタン */
@@ -657,9 +789,10 @@
       <!-- ステップ1：基本設定（ゲーム・対戦スタイル・先後） -->
       <div id="base-setup-section">
         <div class="section-label">1. ゲームを選択</div>
-        <div class="select-row">
+        <div class="select-row-3">
           <button id="game-othello" class="opt-btn selected" onclick="selectGameType('othello')">オセロ</button>
           <button id="game-shogi" class="opt-btn" onclick="selectGameType('shogi')">将棋</button>
+          <button id="game-ttt" class="opt-btn" onclick="selectGameType('ttt')">マルバツ</button>
         </div>
 
         <div id="battle-type-section">
@@ -714,7 +847,41 @@
         </div>
 
         <div style="margin-top: 12px;">
-          <button class="btn" style="width:100%; background:#4a4e69;" onclick="backFromShogiVariantStep()">ゲーム選択に戻る</button>
+          <button class="btn" style="width:100%; background:#4a4e69;" onclick="backFromVariantStep()">ゲーム選択に戻る</button>
+        </div>
+      </div>
+
+      <!-- ステップ1.5（マルバツ選択直後の専用画面）：普通 or 進化版 -->
+      <div id="ttt-variant-step-section" class="hidden">
+        <div class="shogi-hc-step-banner" style="background: rgba(243, 156, 18, 0.16); border-color: rgba(243, 156, 18, 0.55); color: #ffd166;">
+          <span>マルバツの種類を選択</span>
+          <span>STEP 1</span>
+        </div>
+
+        <div class="mode-choice-list">
+          <button class="choice-card" onclick="chooseTttVariantAndContinue('normal')">
+            <div class="choice-title">普通のマルバツで遊ぶ</div>
+            <div class="choice-desc">3×3のシンプルなマルバツゲーム。先に縦・横・斜めを揃えた方が勝ち！</div>
+          </button>
+          <button class="choice-card evolved" onclick="chooseTttVariantAndContinue('evolved')">
+            <div class="choice-title">
+              進化版マルバツで遊ぶ
+              <span class="choice-tag">大・中・小</span>
+            </div>
+            <div class="choice-desc">大・中・小の駒を各2個所持！小さい駒に重ねて隠せる＆先手1ターン目は5のマス禁止！</div>
+          </button>
+        </div>
+
+        <div class="variant-note-box">
+          <strong>【進化版マルバツのルール】</strong><br>
+          ① 各自 <strong>大・中・小</strong> の駒を2個ずつ持ってスタート。<br>
+          ② 自分の小さい駒・相手の小さい駒の上に、より<strong>大きい駒</strong>を重ねて隠せる。<br>
+          ③ 盤上にある自分の駒を別のマスへ移動することも可能。<br>
+          ④ <strong>先手1ターン目は中央（5のマス）に置けない</strong>（どのサイズの駒も不可）。
+        </div>
+
+        <div style="margin-top: 12px;">
+          <button class="btn" style="width:100%; background:#4a4e69;" onclick="backFromVariantStep()">ゲーム選択に戻る</button>
         </div>
       </div>
 
@@ -923,6 +1090,13 @@
     <div id="komadai-sente" class="komadai"></div>
   </div>
 
+  <!-- マルバツ盤面コンテナ -->
+  <div id="ttt-container" class="ttt-wrapper hidden">
+    <div id="ttt-tray-p2" class="ttt-tray hidden"></div>
+    <div id="ttt-board" class="ttt-board"></div>
+    <div id="ttt-tray-p1" class="ttt-tray hidden"></div>
+  </div>
+
   <div class="controls">
     <button id="open-shop-btn" class="btn shop-btn hidden" onclick="openShop()">買い物をする</button>
     <button class="btn reset-btn" onclick="openModeSelect()">モード選択 / 最初から</button>
@@ -934,29 +1108,29 @@
   // =========================================================
   // 共通設定＆ステップ進行管理
   // =========================================================
-  let gameType = 'othello';        // 'othello' | 'shogi'
+  let gameType = 'othello';        // 'othello' | 'shogi' | 'ttt'
   let shogiVariant = 'standard';   // 'standard' | 'asakura'
+  let tttVariant = 'evolved';      // 'normal' | 'evolved'
   let gameMode = 'evolved';        // 'normal' | 'evolved'
   let battleType = 'bot';          // 'pvp' | 'bot'
   let turnOrder = 'first';         // 'first' | 'second'
   let isGameOver = true;
   let isBotThinking = false;
 
-  // 共通セットアップステップ:
-  // 'base' -> ('shogi_variant') -> 'handicap' -> 'mode' -> ('shogi_500pt')
+  // 'base' -> 'shogi_variant' | 'ttt_variant' | 'handicap' -> 'mode' -> 'shogi_500pt'
   let setupStep = 'base';
 
   // オセロ用ハンデ
-  let othelloHandicapTarget = 'none'; // 'none' | 'self' | 'opp'
+  let othelloHandicapTarget = 'none';
   let othelloCornerHandicap = false;
 
   // 将棋用ハンデ
-  let shogiHandicapSubStep = 1; // 1: プレイヤー/1P, 2: Bot/2P
+  let shogiHandicapSubStep = 1;
   let shogiHandicapsByRole = {
-    firstRole: new Set(),  // 1人対戦: プレイヤー側 / 2人対戦: 1P
-    secondRole: new Set()  // 1人対戦: Bot側 / 2人対戦: 2P
+    firstRole: new Set(),
+    secondRole: new Set()
   };
-  let shogi500PtTarget = 'none'; // 'none' | 'both' | 'role1' | 'role2'
+  let shogi500PtTarget = 'none';
 
   function getShogiRoleLabel(step) {
     if (battleType === 'bot') {
@@ -980,9 +1154,7 @@
         if (n === 4) items.push('④歩なし');
       });
     }
-    if (include500Pt) {
-      items.push('最初から500ptもってる');
-    }
+    if (include500Pt) items.push('最初から500ptもってる');
     return items.length > 0 ? items.join(' / ') : 'なし';
   }
 
@@ -1006,24 +1178,38 @@
     return shogi500PtTarget === 'role2';
   }
 
-  // 将棋ボタン押下時に普通の将棋か朝倉将棋かを聞く画面へ遷移
   function chooseShogiVariantAndContinue(variant) {
     shogiVariant = variant;
     setupStep = 'base';
     updateTurnOrderUI();
   }
 
-  function backFromShogiVariantStep() {
-    gameType = 'othello';
-    shogiVariant = 'standard';
+  function chooseTttVariantAndContinue(variant) {
+    tttVariant = variant;
+    gameMode = variant;
     setupStep = 'base';
-    document.getElementById('game-othello').classList.add('selected');
-    document.getElementById('game-shogi').classList.remove('selected');
     updateTurnOrderUI();
   }
 
-  // ステップ1完了 → ハンデ設定へ
+  function backFromVariantStep() {
+    gameType = 'othello';
+    shogiVariant = 'standard';
+    setupStep = 'base';
+    updateGameTypeButtons();
+    updateTurnOrderUI();
+  }
+
+  function updateGameTypeButtons() {
+    document.getElementById('game-othello').classList.toggle('selected', gameType === 'othello');
+    document.getElementById('game-shogi').classList.toggle('selected', gameType === 'shogi');
+    document.getElementById('game-ttt').classList.toggle('selected', gameType === 'ttt');
+  }
+
   function confirmBaseMatch() {
+    if (gameType === 'ttt') {
+      startGameWithMode(tttVariant);
+      return;
+    }
     setupStep = 'handicap';
     shogiHandicapSubStep = 1;
     syncSetupModalVisibility();
@@ -1042,20 +1228,14 @@
 
   function backFromModeChoice() {
     setupStep = 'handicap';
-    if (gameType === 'shogi') {
-      shogiHandicapSubStep = 2;
-    }
+    if (gameType === 'shogi') shogiHandicapSubStep = 2;
     syncSetupModalVisibility();
   }
 
-  // 将棋ハンデサブステップ操作
   function toggleCurrentShogiHandicap(num) {
     const targetSet = getShogiSetForStep(shogiHandicapSubStep);
-    if (targetSet.has(num)) {
-      targetSet.delete(num);
-    } else {
-      targetSet.add(num);
-    }
+    if (targetSet.has(num)) targetSet.delete(num);
+    else targetSet.add(num);
     renderShogiHandicapStep();
   }
 
@@ -1101,7 +1281,6 @@
       shogiHandicapSubStep === 1 ? `次へ（${r2Name}のハンデ）` : 'ハンデ決定 → モード選択へ';
   }
 
-  // モード選択後の処理
   function handleModeChoiceClick(mode) {
     gameMode = mode;
     if (gameType === 'shogi' && mode === 'evolved') {
@@ -1144,24 +1323,17 @@
     startGameWithMode('evolved');
   }
 
-  // オセロハンデ操作
   function selectOthelloHandicapTarget(target) {
     othelloHandicapTarget = target;
-    if (target === 'none') {
-      othelloCornerHandicap = false;
-    } else if (!othelloCornerHandicap) {
-      othelloCornerHandicap = true;
-    }
+    if (target === 'none') othelloCornerHandicap = false;
+    else if (!othelloCornerHandicap) othelloCornerHandicap = true;
     updateOthelloHandicapUI();
   }
 
   function selectOthelloHandicap(enabled) {
     othelloCornerHandicap = enabled;
-    if (!enabled && othelloHandicapTarget !== 'none') {
-      othelloHandicapTarget = 'none';
-    } else if (enabled && othelloHandicapTarget === 'none') {
-      othelloHandicapTarget = 'opp';
-    }
+    if (!enabled && othelloHandicapTarget !== 'none') othelloHandicapTarget = 'none';
+    else if (enabled && othelloHandicapTarget === 'none') othelloHandicapTarget = 'opp';
     updateOthelloHandicapUI();
   }
 
@@ -1212,35 +1384,35 @@
       const p = getOthelloCornerHandicapPlayer();
       if (!p) return null;
       return `ハンデ：${oPlayerLabel(p)}に角4つ`;
-    } else {
+    } else if (gameType === 'shogi') {
       const r1Text = formatShogiHandicapList(shogiHandicapsByRole.firstRole, has500PtForRole(1));
       const r2Text = formatShogiHandicapList(shogiHandicapsByRole.secondRole, has500PtForRole(2));
       if (r1Text === 'なし' && r2Text === 'なし') return null;
       return `ハンデ｜${getShogiRoleLabel(1)}:${r1Text} / ${getShogiRoleLabel(2)}:${r2Text}`;
     }
+    return null;
   }
 
   function syncSetupModalVisibility() {
     const baseSec = document.getElementById('base-setup-section');
-    const variantStepSec = document.getElementById('shogi-variant-step-section');
+    const shogiVarSec = document.getElementById('shogi-variant-step-section');
+    const tttVarSec = document.getElementById('ttt-variant-step-section');
     const othelloHcSec = document.getElementById('othello-handicap-step-section');
     const shogiHcSec = document.getElementById('shogi-handicap-step-section');
     const modeChoiceSec = document.getElementById('mode-choice-section');
     const pt500Sec = document.getElementById('shogi-evolved-500pt-section');
 
     baseSec.classList.toggle('hidden', setupStep !== 'base');
-    variantStepSec.classList.toggle('hidden', setupStep !== 'shogi_variant');
+    shogiVarSec.classList.toggle('hidden', setupStep !== 'shogi_variant');
+    tttVarSec.classList.toggle('hidden', setupStep !== 'ttt_variant');
     othelloHcSec.classList.toggle('hidden', !(setupStep === 'handicap' && gameType === 'othello'));
     shogiHcSec.classList.toggle('hidden', !(setupStep === 'handicap' && gameType === 'shogi'));
     modeChoiceSec.classList.toggle('hidden', setupStep !== 'mode');
     pt500Sec.classList.toggle('hidden', setupStep !== 'shogi_500pt');
 
     if (setupStep === 'handicap') {
-      if (gameType === 'othello') {
-        updateOthelloHandicapUI();
-      } else {
-        renderShogiHandicapStep();
-      }
+      if (gameType === 'othello') updateOthelloHandicapUI();
+      else renderShogiHandicapStep();
     } else if (setupStep === 'shogi_500pt') {
       render500PtStep();
     }
@@ -1270,20 +1442,28 @@
         orderLabel.textContent = '3. 先攻・後攻を選択';
         firstBtn.textContent = '先攻（黒）';
         secondBtn.textContent = '後攻（白）';
-      } else {
+      } else if (gameType === 'shogi') {
         orderLabel.textContent = '3. 先手・後手を選択';
         firstBtn.textContent = '先手（王）';
         secondBtn.textContent = '後手（玉）';
+      } else {
+        orderLabel.textContent = '3. 先攻・後攻を選択';
+        firstBtn.textContent = '先攻（○）';
+        secondBtn.textContent = '後攻（×）';
       }
     } else {
       orderSection.classList.add('hidden');
     }
 
+    const confirmBtn = document.getElementById('confirm-match-btn');
     if (gameType === 'othello') {
-      document.getElementById('confirm-match-btn').textContent = 'このオセロの試合で決定 → ハンデ設定へ';
-    } else {
+      confirmBtn.textContent = 'このオセロの試合で決定 → ハンデ設定へ';
+    } else if (gameType === 'shogi') {
       const vName = shogiVariant === 'asakura' ? '朝倉将棋' : '普通の将棋';
-      document.getElementById('confirm-match-btn').textContent = `この${vName}の試合で決定 → ハンデ設定へ`;
+      confirmBtn.textContent = `この${vName}の試合で決定 → ハンデ設定へ`;
+    } else {
+      const vName = tttVariant === 'evolved' ? '進化版マルバツ' : '普通のマルバツ';
+      confirmBtn.textContent = `この${vName}で対局スタート`;
     }
 
     updateShogiModeDescriptions();
@@ -1305,16 +1485,18 @@
     gameType = type;
     shogiHandicapSubStep = 1;
     shogi500PtTarget = 'none';
-    document.getElementById('game-othello').classList.toggle('selected', type === 'othello');
-    document.getElementById('game-shogi').classList.toggle('selected', type === 'shogi');
+    updateGameTypeButtons();
 
     if (type === 'othello') {
       setupStep = 'base';
       document.getElementById('desc-normal').textContent = '最終的に盤面の石の数が多い方が勝ち。';
       document.getElementById('desc-evolved').textContent = '1枚返す毎に10pt！角を取るとそのターンの獲得ポイントが2倍！';
       updateTurnOrderUI();
-    } else {
+    } else if (type === 'shogi') {
       setupStep = 'shogi_variant';
+      syncSetupModalVisibility();
+    } else {
+      setupStep = 'ttt_variant';
       syncSetupModalVisibility();
     }
   }
@@ -1337,6 +1519,7 @@
     closeShop();
     document.getElementById('promote-modal').classList.add('hidden');
     document.getElementById('mode-modal').classList.remove('hidden');
+    updateGameTypeButtons();
     updateTurnOrderUI();
   }
 
@@ -1348,12 +1531,16 @@
       document.getElementById('main-title').textContent = 'OTHELLO';
       document.getElementById('current-mode-badge').textContent =
         mode === 'normal' ? '通常モード' : '進化版モード';
-    } else {
+    } else if (gameType === 'shogi') {
       const vTitle = shogiVariant === 'asakura' ? 'ASAKURA SHOGI' : 'SHOGI';
       const vBadge = shogiVariant === 'asakura' ? '朝倉将棋' : '普通の将棋';
       document.getElementById('main-title').textContent = vTitle;
       document.getElementById('current-mode-badge').textContent =
         `${vBadge}（${mode === 'normal' ? '通常' : '進化版'}）`;
+    } else {
+      document.getElementById('main-title').textContent = 'マルバツゲーム';
+      document.getElementById('current-mode-badge').textContent =
+        tttVariant === 'normal' ? '普通のマルバツ' : '進化版マルバツ';
     }
 
     const hcBadge = document.getElementById('current-handicap-badge');
@@ -1365,6 +1552,11 @@
       hcBadge.classList.add('hidden');
     }
 
+    document.getElementById('othello-container').classList.toggle('hidden', gameType !== 'othello');
+    document.getElementById('shogi-container').classList.toggle('hidden', gameType !== 'shogi');
+    document.getElementById('ttt-container').classList.toggle('hidden', gameType !== 'ttt');
+    document.getElementById('open-shop-btn').classList.toggle('hidden', !(gameType === 'shogi' && mode === 'evolved'));
+
     if (gameType === 'othello') {
       if (battleType === 'bot') {
         document.getElementById('current-battle-badge').textContent =
@@ -1372,23 +1564,27 @@
       } else {
         document.getElementById('current-battle-badge').textContent = '2人対戦';
       }
-      document.getElementById('othello-container').classList.remove('hidden');
-      document.getElementById('shogi-container').classList.add('hidden');
-      document.getElementById('open-shop-btn').classList.add('hidden');
       document.getElementById('buffs-p1').innerHTML = '';
       document.getElementById('buffs-p2').innerHTML = '';
       initOthello();
-    } else {
+    } else if (gameType === 'shogi') {
       if (battleType === 'bot') {
         document.getElementById('current-battle-badge').textContent =
           turnOrder === 'first' ? '1人対戦（あなた:先手王 / Bot:後手玉）' : '1人対戦（Bot:先手王 / あなた:後手玉）';
       } else {
         document.getElementById('current-battle-badge').textContent = '2人対戦';
       }
-      document.getElementById('othello-container').classList.add('hidden');
-      document.getElementById('shogi-container').classList.remove('hidden');
-      document.getElementById('open-shop-btn').classList.toggle('hidden', mode !== 'evolved');
       initShogi();
+    } else {
+      if (battleType === 'bot') {
+        document.getElementById('current-battle-badge').textContent =
+          turnOrder === 'first' ? '1人対戦（あなた:先攻○ / Bot:後攻×）' : '1人対戦（Bot:先攻○ / あなた:後攻×）';
+      } else {
+        document.getElementById('current-battle-badge').textContent = '2人対戦';
+      }
+      document.getElementById('buffs-p1').innerHTML = '';
+      document.getElementById('buffs-p2').innerHTML = '';
+      initTtt();
     }
   }
 
@@ -1426,37 +1622,24 @@
   let oCurrentPlayer = O_BLACK;
   let oPoints = { [O_BLACK]: 0, [O_WHITE]: 0 };
 
-  function getHumanOthelloColor() {
-    return turnOrder === 'first' ? O_BLACK : O_WHITE;
-  }
-
-  function getBotOthelloColor() {
-    return turnOrder === 'first' ? O_WHITE : O_BLACK;
-  }
+  function getHumanOthelloColor() { return turnOrder === 'first' ? O_BLACK : O_WHITE; }
+  function getBotOthelloColor() { return turnOrder === 'first' ? O_WHITE : O_BLACK; }
 
   function oPlayerLabel(player) {
-    if (battleType !== 'bot') {
-      return player === O_BLACK ? '黒' : '白';
-    }
-    if (player === getHumanOthelloColor()) {
-      return player === O_BLACK ? '黒(あなた)' : '白(あなた)';
-    }
+    if (battleType !== 'bot') return player === O_BLACK ? '黒' : '白';
+    if (player === getHumanOthelloColor()) return player === O_BLACK ? '黒(あなた)' : '白(あなた)';
     return player === O_BLACK ? '黒(Bot)' : '白(Bot)';
   }
 
   function initOthello() {
     oBoard = Array.from({ length: 8 }, () => Array(8).fill(O_EMPTY));
-    oBoard[3][3] = O_WHITE;
-    oBoard[3][4] = O_BLACK;
-    oBoard[4][3] = O_BLACK;
-    oBoard[4][4] = O_WHITE;
+    oBoard[3][3] = O_WHITE; oBoard[3][4] = O_BLACK;
+    oBoard[4][3] = O_BLACK; oBoard[4][4] = O_WHITE;
 
     const cornerPlayer = getOthelloCornerHandicapPlayer();
     if (cornerPlayer) {
-      oBoard[0][0] = cornerPlayer;
-      oBoard[0][7] = cornerPlayer;
-      oBoard[7][0] = cornerPlayer;
-      oBoard[7][7] = cornerPlayer;
+      oBoard[0][0] = cornerPlayer; oBoard[0][7] = cornerPlayer;
+      oBoard[7][0] = cornerPlayer; oBoard[7][7] = cornerPlayer;
     }
 
     oCurrentPlayer = O_BLACK;
@@ -1491,9 +1674,7 @@
     setMessage(startMsg, Boolean(cornerPlayer));
     renderOthello();
 
-    if (battleType === 'bot' && oCurrentPlayer === getBotOthelloColor()) {
-      scheduleOthelloBotMove();
-    }
+    if (battleType === 'bot' && oCurrentPlayer === getBotOthelloColor()) scheduleOthelloBotMove();
   }
 
   function scheduleOthelloBotMove() {
@@ -1506,36 +1687,23 @@
       }
       const botMove = oChooseBotMove(botColor);
       isBotThinking = false;
-      if (botMove) {
-        oExecuteMove(botMove.r, botMove.c, botMove.flips);
-      }
+      if (botMove) oExecuteMove(botMove.r, botMove.c, botMove.flips);
     }, 450);
   }
 
-  function oIsCorner(r, c) {
-    return (r === 0 || r === 7) && (c === 0 || c === 7);
-  }
-
-  function oCloneBoard(src) {
-    return src.map(row => [...row]);
-  }
+  function oIsCorner(r, c) { return (r === 0 || r === 7) && (c === 0 || c === 7); }
+  function oCloneBoard(src) { return src.map(row => [...row]); }
 
   function oGetFlippableDiscsOnBoard(targetBoard, r, c, player) {
     if (targetBoard[r][c] !== O_EMPTY) return [];
     const opponent = player === O_BLACK ? O_WHITE : O_BLACK;
     let totalFlips = [];
-
     for (const [dr, dc] of O_DIRECTIONS) {
-      let nr = r + dr;
-      let nc = c + dc;
-      let lineFlips = [];
-
+      let nr = r + dr, nc = c + dc, lineFlips = [];
       while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && targetBoard[nr][nc] === opponent) {
         lineFlips.push([nr, nc]);
-        nr += dr;
-        nc += dc;
+        nr += dr; nc += dc;
       }
-
       if (lineFlips.length > 0 && nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && targetBoard[nr][nc] === player) {
         totalFlips = totalFlips.concat(lineFlips);
       }
@@ -1548,9 +1716,7 @@
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
         const flips = oGetFlippableDiscsOnBoard(targetBoard, r, c, player);
-        if (flips.length > 0) {
-          moves.push({ r, c, flips });
-        }
+        if (flips.length > 0) moves.push({ r, c, flips });
       }
     }
     return moves;
@@ -1564,35 +1730,18 @@
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           if (targetBoard[r][c] !== player || stable[r][c]) continue;
-          if (oIsCorner(r, c)) {
-            stable[r][c] = true;
-            added = true;
-            continue;
-          }
-          const axes = [
-            [[0, -1], [0, 1]],
-            [[-1, 0], [1, 0]],
-            [[-1, -1], [1, 1]],
-            [[-1, 1], [1, -1]]
-          ];
-          const isAxisStable = axes.some(([d1, d2]) => {
-            const s1 = oIsEdgeOrStable(targetBoard, stable, r + d1[0], c + d1[1], player);
-            const s2 = oIsEdgeOrStable(targetBoard, stable, r + d2[0], c + d2[1], player);
-            return s1 || s2;
-          });
-          if (isAxisStable) {
-            stable[r][c] = true;
-            added = true;
-          }
+          if (oIsCorner(r, c)) { stable[r][c] = true; added = true; continue; }
+          const axes = [[[0, -1], [0, 1]], [[-1, 0], [1, 0]], [[-1, -1], [1, 1]], [[-1, 1], [1, -1]]];
+          const isAxisStable = axes.some(([d1, d2]) =>
+            oIsEdgeOrStable(targetBoard, stable, r + d1[0], c + d1[1], player) ||
+            oIsEdgeOrStable(targetBoard, stable, r + d2[0], c + d2[1], player)
+          );
+          if (isAxisStable) { stable[r][c] = true; added = true; }
         }
       }
     }
     let count = 0;
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        if (stable[r][c]) count++;
-      }
-    }
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (stable[r][c]) count++;
     return count;
   }
 
@@ -1604,22 +1753,16 @@
   function oGetSurroundingEmptyCells(targetBoard, r, c) {
     const empties = [];
     for (const [dr, dc] of O_DIRECTIONS) {
-      const nr = r + dr;
-      const nc = c + dc;
-      if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && targetBoard[nr][nc] === O_EMPTY) {
-        empties.push([nr, nc]);
-      }
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && targetBoard[nr][nc] === O_EMPTY) empties.push([nr, nc]);
     }
     return empties;
   }
 
   function oIsSurroundingFull(afterBoard, r, c) {
     for (const [dr, dc] of O_DIRECTIONS) {
-      const nr = r + dr;
-      const nc = c + dc;
-      if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && afterBoard[nr][nc] === O_EMPTY) {
-        return false;
-      }
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && afterBoard[nr][nc] === O_EMPTY) return false;
     }
     return true;
   }
@@ -1628,92 +1771,66 @@
     const opponent = botPlayer === O_BLACK ? O_WHITE : O_BLACK;
     const { r, c, flips } = move;
     let score = 0;
-
     const nextBoard = oCloneBoard(oBoard);
     nextBoard[r][c] = botPlayer;
-    for (const [fr, fc] of flips) {
-      nextBoard[fr][fc] = botPlayer;
-    }
+    for (const [fr, fc] of flips) nextBoard[fr][fc] = botPlayer;
 
     const beforeStable = oCountStableDiscs(oBoard, botPlayer);
     const afterStable = oCountStableDiscs(nextBoard, botPlayer);
-
     if (oIsCorner(r, c)) score += (gameMode === 'evolved') ? 260 : 220;
-
     const gainedStable = afterStable - beforeStable;
     if (gainedStable > 0) score += gainedStable * 65;
 
     for (const item of CORNER_DANGER_MAP) {
       const [cr, cc] = item.corner;
-      if (oBoard[cr][cc] === O_EMPTY) {
-        if (item.cx.some(([xr, xc]) => xr === r && xc === c)) {
-          score -= (gameMode === 'evolved') ? 130 : 110;
-        }
+      if (oBoard[cr][cc] === O_EMPTY && item.cx.some(([xr, xc]) => xr === r && xc === c)) {
+        score -= (gameMode === 'evolved') ? 130 : 110;
       }
     }
-
     if (oIsSurroundingFull(nextBoard, r, c)) score += 45;
-    for (const [fr, fc] of flips) {
-      if (oIsSurroundingFull(nextBoard, fr, fc)) score += 30;
-    }
+    for (const [fr, fc] of flips) if (oIsSurroundingFull(nextBoard, fr, fc)) score += 30;
 
     let totalLiberty = 0;
     const candidateDangerCells = new Set();
     for (const [fr, fc] of flips) {
       const empties = oGetSurroundingEmptyCells(nextBoard, fr, fc);
       totalLiberty += empties.length;
-      for (const [er, ec] of empties) {
-        candidateDangerCells.add(`${er},${ec}`);
-      }
+      for (const [er, ec] of empties) candidateDangerCells.add(`${er},${ec}`);
     }
     score -= totalLiberty * 12;
 
     const oppMovesAfter = oGetValidMovesOnBoard(nextBoard, opponent);
     const oppMoveSet = new Set(oppMovesAfter.map(m => `${m.r},${m.c}`));
-
     let dangerousEmptyCount = 0;
-    for (const key of candidateDangerCells) {
-      if (oppMoveSet.has(key)) dangerousEmptyCount++;
-    }
+    for (const key of candidateDangerCells) if (oppMoveSet.has(key)) dangerousEmptyCount++;
     score -= dangerousEmptyCount * 14;
     score -= oppMovesAfter.length * 4;
 
     for (const om of oppMovesAfter) {
       const simOppBoard = oCloneBoard(nextBoard);
       simOppBoard[om.r][om.c] = opponent;
-      for (const [ofr, ofc] of om.flips) {
-        simOppBoard[ofr][ofc] = opponent;
-      }
+      for (const [ofr, ofc] of om.flips) simOppBoard[ofr][ofc] = opponent;
       if (oIsSurroundingFull(simOppBoard, om.r, om.c)) score -= 55;
       if (oIsCorner(om.r, om.c)) score -= 180;
     }
 
     if (gameMode === 'evolved') {
       const basePt = flips.length * 10;
-      const gainedPt = oIsCorner(r, c) ? basePt * 2 : basePt;
-      score += gainedPt * 0.5;
+      score += (oIsCorner(r, c) ? basePt * 2 : basePt) * 0.5;
     } else {
       const counts = oCountDiscs();
-      if (counts.black + counts.white < 48) {
-        score -= Math.max(0, flips.length - 1) * 5;
-      }
+      if (counts.black + counts.white < 48) score -= Math.max(0, flips.length - 1) * 5;
     }
-
     return score;
   }
 
   function oChooseBotMove(botPlayer) {
     const validMoves = oGetValidMovesOnBoard(oBoard, botPlayer);
     if (validMoves.length === 0) return null;
-
-    let bestMove = validMoves[0];
-    let bestScore = -Infinity;
+    let bestMove = validMoves[0], bestScore = -Infinity;
     for (const move of validMoves) {
       const s = oEvaluateMoveForBot(move, botPlayer);
-      if (s > bestScore) {
-        bestScore = s;
-        bestMove = move;
-      }
+      if (s > bestScore) { bestScore = s; bestMove = move; }
     }
     return bestMove;
   }
@@ -1721,32 +1838,21 @@
   function oHandleCellClick(r, c) {
     if (isGameOver || isBotThinking || gameType !== 'othello') return;
     if (battleType === 'bot' && oCurrentPlayer !== getHumanOthelloColor()) return;
-
     const flips = oGetFlippableDiscsOnBoard(oBoard, r, c, oCurrentPlayer);
     if (flips.length === 0) return;
-
     oExecuteMove(r, c, flips);
   }
 
   function oExecuteMove(r, c, flips) {
     oBoard[r][c] = oCurrentPlayer;
-    for (const [fr, fc] of flips) {
-      oBoard[fr][fc] = oCurrentPlayer;
-    }
-
-    let bonusTriggered = false;
-    let gainedPoints = 0;
+    for (const [fr, fc] of flips) oBoard[fr][fc] = oCurrentPlayer;
+    let bonusTriggered = false, gainedPoints = 0;
     if (gameMode === 'evolved') {
       const basePoints = flips.length * 10;
-      if (oIsCorner(r, c)) {
-        gainedPoints = basePoints * 2;
-        bonusTriggered = true;
-      } else {
-        gainedPoints = basePoints;
-      }
+      if (oIsCorner(r, c)) { gainedPoints = basePoints * 2; bonusTriggered = true; }
+      else gainedPoints = basePoints;
       oPoints[oCurrentPlayer] += gainedPoints;
     }
-
     oNextTurn(bonusTriggered, gainedPoints);
   }
 
@@ -1758,13 +1864,9 @@
 
     if (nextMoves.length > 0) {
       oCurrentPlayer = nextPlayer;
-      if (bonusTriggered) {
-        setMessage(`🔥角ボーナス2倍！ ${prevName}が +${gainedPoints}pt 獲得！ 次は${nextName}の番`, true);
-      } else if (gameMode === 'evolved') {
-        setMessage(`${prevName}が +${gainedPoints}pt 獲得！ 次は${nextName}の番`);
-      } else {
-        setMessage(`${nextName}の番です`);
-      }
+      if (bonusTriggered) setMessage(`🔥角ボーナス2倍！ ${prevName}が +${gainedPoints}pt 獲得！ 次は${nextName}の番`, true);
+      else if (gameMode === 'evolved') setMessage(`${prevName}が +${gainedPoints}pt 獲得！ 次は${nextName}の番`);
+      else setMessage(`${nextName}の番です`);
     } else {
       const currentMoves = oGetValidMovesOnBoard(oBoard, oCurrentPlayer);
       if (currentMoves.length > 0) {
@@ -1778,22 +1880,15 @@
         return;
       }
     }
-
     renderOthello();
-
-    if (!isGameOver && battleType === 'bot' && oCurrentPlayer === getBotOthelloColor()) {
-      scheduleOthelloBotMove();
-    }
+    if (!isGameOver && battleType === 'bot' && oCurrentPlayer === getBotOthelloColor()) scheduleOthelloBotMove();
   }
 
   function oCountDiscs() {
-    let black = 0;
-    let white = 0;
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        if (oBoard[r][c] === O_BLACK) black++;
-        if (oBoard[r][c] === O_WHITE) white++;
-      }
+    let black = 0, white = 0;
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      if (oBoard[r][c] === O_BLACK) black++;
+      if (oBoard[r][c] === O_WHITE) white++;
     }
     return { black, white };
   }
@@ -1806,8 +1901,7 @@
       else if (counts.white > counts.black) resultText = `ゲーム終了！ ${counts.black} 対 ${counts.white} で ${oPlayerLabel(O_WHITE)}の勝ち！`;
       else resultText = `ゲーム終了！ ${counts.black} 対 ${counts.white} で 引き分け！`;
     } else {
-      const bPt = oPoints[O_BLACK];
-      const wPt = oPoints[O_WHITE];
+      const bPt = oPoints[O_BLACK], wPt = oPoints[O_WHITE];
       if (bPt > wPt) resultText = `ゲーム終了！ ${bPt}pt 対 ${wPt}pt で ${oPlayerLabel(O_BLACK)}の勝ち！`;
       else if (wPt > bPt) resultText = `ゲーム終了！ ${bPt}pt 対 ${wPt}pt で ${oPlayerLabel(O_WHITE)}の勝ち！`;
       else resultText = `ゲーム終了！ ${bPt}pt 対 ${wPt}pt で 引き分け！`;
@@ -1818,7 +1912,6 @@
   function renderOthello() {
     const boardEl = document.getElementById('othello-board');
     boardEl.innerHTML = '';
-
     const showHints = !isGameOver && !(battleType === 'bot' && oCurrentPlayer === getBotOthelloColor());
     const validMoves = showHints ? oGetValidMovesOnBoard(oBoard, oCurrentPlayer) : [];
     const validSet = new Set(validMoves.map(m => `${m.r},${m.c}`));
@@ -1832,7 +1925,6 @@
           cell.classList.add('valid');
           cell.onclick = () => oHandleCellClick(r, c);
         }
-
         if (oBoard[r][c] !== O_EMPTY) {
           const disc = document.createElement('div');
           disc.className = `disc ${oBoard[r][c] === O_BLACK ? 'black' : 'white'}`;
@@ -1859,12 +1951,11 @@
     }
   }
 
-
   // =========================================================
-  // 2. 将棋＆朝倉将棋実装
+  // 2. 将棋＆朝倉将棋実装（二手指し削除済み）
   // =========================================================
-  const SENTE = 1; // 先手（下側・王）
-  const GOTE = 2;  // 後手（上側・玉）
+  const SENTE = 1;
+  const GOTE = 2;
 
   const PIECE_INFO = {
     FU: { name: '歩', promName: '成', points: 5,  baseVal: 100,   promVal: 420,   canPromote: true },
@@ -1895,17 +1986,9 @@
   let sPendingMoveForProm = null;
   let sTurnCount = 0;
 
-  function getHumanShogiSide() {
-    return turnOrder === 'first' ? SENTE : GOTE;
-  }
-
-  function getBotShogiSide() {
-    return turnOrder === 'first' ? GOTE : SENTE;
-  }
-
-  function isBotShogiTurn() {
-    return gameType === 'shogi' && battleType === 'bot' && !isGameOver && sCurrentPlayer === getBotShogiSide();
-  }
+  function getHumanShogiSide() { return turnOrder === 'first' ? SENTE : GOTE; }
+  function getBotShogiSide() { return turnOrder === 'first' ? GOTE : SENTE; }
+  function isBotShogiTurn() { return gameType === 'shogi' && battleType === 'bot' && !isGameOver && sCurrentPlayer === getBotShogiSide(); }
 
   function sPlayerLabel(player) {
     const base = player === SENTE ? '先手(王)' : '後手(玉)';
@@ -1914,9 +1997,7 @@
   }
 
   function getPieceDisplayChar(piece) {
-    if (piece.type === 'OU') {
-      return piece.owner === SENTE ? '王' : '玉';
-    }
+    if (piece.type === 'OU') return piece.owner === SENTE ? '王' : '玉';
     const info = PIECE_INFO[piece.type];
     return piece.promoted ? info.promName : info.name;
   }
@@ -1930,13 +2011,9 @@
 
   function countRoyalsOnBoard(boardRef, player) {
     let count = 0;
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        const p = boardRef[r][c];
-        if (p && p.owner === player && isRoyalPiece(p)) {
-          count++;
-        }
-      }
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const p = boardRef[r][c];
+      if (p && p.owner === player && isRoyalPiece(p)) count++;
     }
     return count;
   }
@@ -1950,27 +2027,15 @@
   function convertHandicapSetToPieceTypes(hcSet) {
     const removed = new Set();
     if (!hcSet) return removed;
-    if (hcSet.has(1)) {
-      removed.add('HI');
-      removed.add('KA');
-    }
-    if (hcSet.has(2)) {
-      removed.add('KY');
-      removed.add('KE');
-    }
-    if (hcSet.has(3)) {
-      removed.add('KI');
-      removed.add('GI');
-    }
-    if (hcSet.has(4)) {
-      removed.add('FU');
-    }
+    if (hcSet.has(1)) { removed.add('HI'); removed.add('KA'); }
+    if (hcSet.has(2)) { removed.add('KY'); removed.add('KE'); }
+    if (hcSet.has(3)) { removed.add('KI'); removed.add('GI'); }
+    if (hcSet.has(4)) { removed.add('FU'); }
     return removed;
   }
 
   function initShogi() {
     sBoard = Array.from({ length: 9 }, () => Array(9).fill(null));
-
     const backRow = ['KY', 'KE', 'GI', 'KI', 'OU', 'KI', 'GI', 'KE', 'KY'];
     for (let c = 0; c < 9; c++) {
       sBoard[0][c] = { owner: GOTE, type: backRow[c], promoted: false };
@@ -1992,14 +2057,9 @@
       [SENTE]: convertHandicapSetToPieceTypes(getShogiRemovedSetForSide(SENTE)),
       [GOTE]: convertHandicapSetToPieceTypes(getShogiRemovedSetForSide(GOTE))
     };
-
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        const p = sBoard[r][c];
-        if (p && p.type !== 'OU' && p.type !== 'SU' && removedBySide[p.owner].has(p.type)) {
-          sBoard[r][c] = null;
-        }
-      }
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const p = sBoard[r][c];
+      if (p && p.type !== 'OU' && p.type !== 'SU' && removedBySide[p.owner].has(p.type)) sBoard[r][c] = null;
     }
 
     sHands = {
@@ -2016,14 +2076,9 @@
     };
 
     sCurrentPlayer = SENTE;
-    sSelected = null;
-    sValidTargets = [];
-    sLastMove = null;
-    sSelectPromoteTargetMode = false;
-    sPendingMoveForProm = null;
-    sTurnCount = 0;
-    isGameOver = false;
-    isBotThinking = false;
+    sSelected = null; sValidTargets = []; sLastMove = null;
+    sSelectPromoteTargetMode = false; sPendingMoveForProm = null;
+    sTurnCount = 0; isGameOver = false; isBotThinking = false;
 
     if (battleType === 'bot') {
       if (turnOrder === 'first') {
@@ -2067,24 +2122,14 @@
       box.innerHTML = `<strong>【${titleHeader}：進化版ルール】</strong><br>・相手の駒を取るとポイント獲得（歩5 / 香桂10 / 銀15 / 金20 / 酔25 / 飛角30）。<br>・自分の番に<strong>「買い物をする」</strong>から駒や特殊効果（成り・成範囲拡大・二歩解禁・全成）を購入できます！${asakuraExtra}${hcNote}`;
     }
 
-    const startMsg = hcNotes.length > 0
-      ? `ハンデ適用で対局開始！ ${sPlayerLabel(SENTE)}の番です`
-      : `${sPlayerLabel(SENTE)}の番です`;
-    setMessage(startMsg, hcNotes.length > 0);
+    setMessage(hcNotes.length > 0 ? `ハンデ適用で対局開始！ ${sPlayerLabel(SENTE)}の番です` : `${sPlayerLabel(SENTE)}の番です`, hcNotes.length > 0);
     renderShogi();
-
-    if (isBotShogiTurn()) {
-      scheduleShogiBotMove();
-    }
+    if (isBotShogiTurn()) scheduleShogiBotMove();
   }
 
   function isInPromotionZone(r, player, boardRef = sBoard, buffsRef = sBuffs) {
     const expanded = gameMode === 'evolved' && buffsRef[player].expandProm;
-    if (player === SENTE) {
-      return expanded ? r <= 3 : r <= 2;
-    } else {
-      return expanded ? r >= 5 : r >= 6;
-    }
+    return player === SENTE ? (expanded ? r <= 3 : r <= 2) : (expanded ? r >= 5 : r >= 6);
   }
 
   function mustPromote(piece, toR) {
@@ -2102,110 +2147,52 @@
   function getShogiPieceMoves(targetBoard, r, c) {
     const piece = targetBoard[r][c];
     if (!piece) return [];
-    const owner = piece.owner;
-    const forward = owner === SENTE ? -1 : 1;
-    const moves = [];
-
+    const owner = piece.owner, forward = owner === SENTE ? -1 : 1, moves = [];
     const addStep = (dr, dc) => {
-      const nr = r + dr;
-      const nc = c + dc;
+      const nr = r + dr, nc = c + dc;
       if (nr < 0 || nr >= 9 || nc < 0 || nc >= 9) return;
       const dest = targetBoard[nr][nc];
-      if (!dest || dest.owner !== owner) {
-        moves.push({ r: nr, c: nc });
-      }
+      if (!dest || dest.owner !== owner) moves.push({ r: nr, c: nc });
     };
-
     const addSlide = (dr, dc) => {
-      let nr = r + dr;
-      let nc = c + dc;
+      let nr = r + dr, nc = c + dc;
       while (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
         const dest = targetBoard[nr][nc];
-        if (!dest) {
-          moves.push({ r: nr, c: nc });
-        } else {
-          if (dest.owner !== owner) moves.push({ r: nr, c: nc });
-          break;
-        }
-        nr += dr;
-        nc += dc;
+        if (!dest) moves.push({ r: nr, c: nc });
+        else { if (dest.owner !== owner) moves.push({ r: nr, c: nc }); break; }
+        nr += dr; nc += dc;
       }
     };
-
-    const goldSteps = [
-      [forward, -1], [forward, 0], [forward, 1],
-      [0, -1],                     [0, 1],
-                     [-forward, 0]
-    ];
-
+    const goldSteps = [[forward, -1], [forward, 0], [forward, 1], [0, -1], [0, 1], [-forward, 0]];
     if (piece.promoted && ['FU', 'KY', 'KE', 'GI'].includes(piece.type)) {
       for (const [dr, dc] of goldSteps) addStep(dr, dc);
       return moves;
     }
-
     switch (piece.type) {
-      case 'FU':
-        addStep(forward, 0);
-        break;
-      case 'KY':
-        addSlide(forward, 0);
-        break;
-      case 'KE':
-        addStep(forward * 2, -1);
-        addStep(forward * 2, 1);
-        break;
-      case 'GI':
-        addStep(forward, -1);
-        addStep(forward, 0);
-        addStep(forward, 1);
-        addStep(-forward, -1);
-        addStep(-forward, 1);
-        break;
-      case 'KI':
-        for (const [dr, dc] of goldSteps) addStep(dr, dc);
-        break;
+      case 'FU': addStep(forward, 0); break;
+      case 'KY': addSlide(forward, 0); break;
+      case 'KE': addStep(forward * 2, -1); addStep(forward * 2, 1); break;
+      case 'GI': addStep(forward, -1); addStep(forward, 0); addStep(forward, 1); addStep(-forward, -1); addStep(-forward, 1); break;
+      case 'KI': for (const [dr, dc] of goldSteps) addStep(dr, dc); break;
       case 'SU':
-        for (let dr = -1; dr <= 1; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            if (dr === 0 && dc === 0) continue;
-            if (!piece.promoted && dr === -forward && dc === 0) continue;
-            addStep(dr, dc);
-          }
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          if (!piece.promoted && dr === -forward && dc === 0) continue;
+          addStep(dr, dc);
         }
         break;
       case 'OU':
-        for (let dr = -1; dr <= 1; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            if (dr !== 0 || dc !== 0) addStep(dr, dc);
-          }
-        }
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr !== 0 || dc !== 0) addStep(dr, dc);
         break;
       case 'KA':
-        addSlide(-1, -1);
-        addSlide(-1, 1);
-        addSlide(1, -1);
-        addSlide(1, 1);
-        if (piece.promoted) {
-          addStep(-1, 0);
-          addStep(1, 0);
-          addStep(0, -1);
-          addStep(0, 1);
-        }
+        addSlide(-1, -1); addSlide(-1, 1); addSlide(1, -1); addSlide(1, 1);
+        if (piece.promoted) { addStep(-1, 0); addStep(1, 0); addStep(0, -1); addStep(0, 1); }
         break;
       case 'HI':
-        addSlide(-1, 0);
-        addSlide(1, 0);
-        addSlide(0, -1);
-        addSlide(0, 1);
-        if (piece.promoted) {
-          addStep(-1, -1);
-          addStep(-1, 1);
-          addStep(1, -1);
-          addStep(1, 1);
-        }
+        addSlide(-1, 0); addSlide(1, 0); addSlide(0, -1); addSlide(0, 1);
+        if (piece.promoted) { addStep(-1, -1); addStep(-1, 1); addStep(1, -1); addStep(1, 1); }
         break;
     }
-
     return moves;
   }
 
@@ -2213,7 +2200,6 @@
     const targets = [];
     const allowNifu = gameMode === 'evolved' && buffsRef[player].allowNifu;
     const isAllProm = gameMode === 'evolved' && buffsRef[player].allProm;
-
     for (let r = 0; r < 9; r++) {
       if (!isAllProm) {
         if (player === SENTE) {
@@ -2224,22 +2210,16 @@
           if (type === 'KE' && r >= 7) continue;
         }
       }
-
       for (let c = 0; c < 9; c++) {
         if (targetBoard[r][c] !== null) continue;
-
         if (type === 'FU' && !allowNifu && !isAllProm) {
           let hasUnpromotedFuInCol = false;
           for (let rr = 0; rr < 9; rr++) {
             const p = targetBoard[rr][c];
-            if (p && p.owner === player && p.type === 'FU' && !p.promoted) {
-              hasUnpromotedFuInCol = true;
-              break;
-            }
+            if (p && p.owner === player && p.type === 'FU' && !p.promoted) { hasUnpromotedFuInCol = true; break; }
           }
           if (hasUnpromotedFuInCol) continue;
         }
-
         targets.push({ r, c });
       }
     }
@@ -2249,29 +2229,20 @@
   function sHandleCellClick(r, c) {
     if (isGameOver || isBotThinking || gameType !== 'shogi') return;
     if (battleType === 'bot' && sCurrentPlayer !== getHumanShogiSide()) return;
-
     if (sSelectPromoteTargetMode) {
       const p = sBoard[r][c];
       if (p && p.owner === sCurrentPlayer && PIECE_INFO[p.type].canPromote && !p.promoted) {
-        p.promoted = true;
-        sSelectPromoteTargetMode = false;
+        p.promoted = true; sSelectPromoteTargetMode = false;
         setMessage(`「${PIECE_INFO[p.type].name}」が「${getPieceDisplayChar(p)}」に成りました！ 続けて${sPlayerLabel(sCurrentPlayer)}の番`, true);
         renderShogi();
-      } else {
-        setMessage('成れる自分の未成駒を選んでください');
-      }
+      } else setMessage('成れる自分の未成駒を選んでください');
       return;
     }
-
     if (sSelected && sValidTargets.some(t => t.r === r && t.c === c)) {
-      if (sSelected.kind === 'board') {
-        sAttemptBoardMove(sSelected.r, sSelected.c, r, c);
-      } else if (sSelected.kind === 'hand') {
-        sExecuteDropMove(sSelected.type, r, c);
-      }
+      if (sSelected.kind === 'board') sAttemptBoardMove(sSelected.r, sSelected.c, r, c);
+      else if (sSelected.kind === 'hand') sExecuteDropMove(sSelected.type, r, c);
       return;
     }
-
     const clickedPiece = sBoard[r][c];
     if (clickedPiece && clickedPiece.owner === sCurrentPlayer) {
       sSelected = { kind: 'board', r, c };
@@ -2279,22 +2250,16 @@
       renderShogi();
       return;
     }
-
-    sSelected = null;
-    sValidTargets = [];
-    renderShogi();
+    sSelected = null; sValidTargets = []; renderShogi();
   }
 
   function sHandleHandClick(player, type) {
     if (isGameOver || isBotThinking || gameType !== 'shogi') return;
     if (battleType === 'bot' && player !== getHumanShogiSide()) return;
-    if (player !== sCurrentPlayer) return;
-    if (sSelectPromoteTargetMode) return;
+    if (player !== sCurrentPlayer || sSelectPromoteTargetMode) return;
     if ((sHands[player][type] || 0) <= 0) return;
-
     if (sSelected && sSelected.kind === 'hand' && sSelected.type === type) {
-      sSelected = null;
-      sValidTargets = [];
+      sSelected = null; sValidTargets = [];
     } else {
       sSelected = { kind: 'hand', type };
       sValidTargets = getShogiDropTargets(sBoard, player, type);
@@ -2306,30 +2271,17 @@
     const piece = sBoard[fromR][fromC];
     const info = PIECE_INFO[piece.type];
     const isAllProm = gameMode === 'evolved' && sBuffs[sCurrentPlayer].allProm;
-
-    if (typeof forcedPromote === 'boolean') {
-      sFinalizeBoardMove(fromR, fromC, toR, toC, forcedPromote);
-      return;
-    }
-
+    if (typeof forcedPromote === 'boolean') { sFinalizeBoardMove(fromR, fromC, toR, toC, forcedPromote); return; }
     if (info.canPromote && !piece.promoted) {
-      if (isAllProm || mustPromote(piece, toR)) {
-        sFinalizeBoardMove(fromR, fromC, toR, toC, true);
-        return;
-      }
+      if (isAllProm || mustPromote(piece, toR)) { sFinalizeBoardMove(fromR, fromC, toR, toC, true); return; }
       const inZone = isInPromotionZone(fromR, sCurrentPlayer) || isInPromotionZone(toR, sCurrentPlayer);
       if (inZone) {
-        if (isBotShogiTurn()) {
-          const shouldProm = shouldBotPromoteMove(fromR, fromC, toR, toC);
-          sFinalizeBoardMove(fromR, fromC, toR, toC, shouldProm);
-          return;
-        }
+        if (isBotShogiTurn()) { sFinalizeBoardMove(fromR, fromC, toR, toC, true); return; }
         sPendingMoveForProm = { fromR, fromC, toR, toC };
         document.getElementById('promote-modal').classList.remove('hidden');
         return;
       }
     }
-
     sFinalizeBoardMove(fromR, fromC, toR, toC, false);
   }
 
@@ -2345,32 +2297,17 @@
     const piece = sBoard[fromR][fromC];
     const captured = sBoard[toR][toC];
     const oppPlayer = sCurrentPlayer === SENTE ? GOTE : SENTE;
+    if (doPromote && PIECE_INFO[piece.type].canPromote) piece.promoted = true;
+    sBoard[toR][toC] = piece; sBoard[fromR][fromC] = null;
+    sLastMove = { r: toR, c: toC }; sSelected = null; sValidTargets = [];
 
-    if (doPromote && PIECE_INFO[piece.type].canPromote) {
-      piece.promoted = true;
-    }
-
-    sBoard[toR][toC] = piece;
-    sBoard[fromR][fromC] = null;
-    sLastMove = { r: toR, c: toC };
-    sSelected = null;
-    sValidTargets = [];
-
-    let gainedPt = 0;
-    let specialCaptureNote = '';
-
+    let gainedPt = 0, specialCaptureNote = '';
     if (captured) {
-      if (gameMode === 'evolved') {
-        gainedPt = PIECE_INFO[captured.type].points;
-        sPoints[sCurrentPlayer] += gainedPt;
-      }
-
+      if (gameMode === 'evolved') { gainedPt = PIECE_INFO[captured.type].points; sPoints[sCurrentPlayer] += gainedPt; }
       if (isRoyalPiece(captured)) {
         const remainingOppRoyals = countRoyalsOnBoard(sBoard, oppPlayer);
         if (remainingOppRoyals === 0) {
-          isGameOver = true;
-          isBotThinking = false;
-          renderShogi();
+          isGameOver = true; isBotThinking = false; renderShogi();
           setMessage(`王手・詰み！ ${sPlayerLabel(sCurrentPlayer)}の勝利！`, true);
           return;
         } else {
@@ -2384,122 +2321,71 @@
         sHands[sCurrentPlayer][captured.type] = (sHands[sCurrentPlayer][captured.type] || 0) + 1;
       }
     }
-
     sAdvanceTurn(gainedPt, specialCaptureNote);
   }
 
   function sExecuteDropMove(type, toR, toC) {
     if ((sHands[sCurrentPlayer][type] || 0) <= 0) return;
-
     sHands[sCurrentPlayer][type]--;
     const isAllProm = gameMode === 'evolved' && sBuffs[sCurrentPlayer].allProm;
-    const promoted = isAllProm && PIECE_INFO[type].canPromote;
-
-    sBoard[toR][toC] = {
-      owner: sCurrentPlayer,
-      type,
-      promoted
-    };
-    sLastMove = { r: toR, c: toC };
-    sSelected = null;
-    sValidTargets = [];
-
+    sBoard[toR][toC] = { owner: sCurrentPlayer, type, promoted: isAllProm && PIECE_INFO[type].canPromote };
+    sLastMove = { r: toR, c: toC }; sSelected = null; sValidTargets = [];
     sAdvanceTurn(0, '');
   }
 
   function sAdvanceTurn(gainedPt, specialCaptureNote = '') {
     const actorName = sPlayerLabel(sCurrentPlayer);
     sTurnCount++;
-
     sCurrentPlayer = sCurrentPlayer === SENTE ? GOTE : SENTE;
     const nextName = sPlayerLabel(sCurrentPlayer);
-
     if (specialCaptureNote) {
       const ptText = gainedPt > 0 ? `(+${gainedPt}pt) ` : '';
       setMessage(`${specialCaptureNote}${ptText}次は${nextName}の番`, true);
-    } else if (gainedPt > 0) {
-      setMessage(`${actorName}が +${gainedPt}pt 獲得！ 次は${nextName}の番`);
-    } else {
-      setMessage(`${nextName}の番です`);
-    }
-
+    } else if (gainedPt > 0) setMessage(`${actorName}が +${gainedPt}pt 獲得！ 次は${nextName}の番`);
+    else setMessage(`${nextName}の番です`);
     renderShogi();
-
-    if (isBotShogiTurn()) {
-      scheduleShogiBotMove();
-    }
+    if (isBotShogiTurn()) scheduleShogiBotMove();
   }
 
-  // =========================================================
-  // 将棋・朝倉将棋Bot
-  // =========================================================
   function scheduleShogiBotMove() {
     const botSide = getBotShogiSide();
     isBotThinking = true;
     setTimeout(() => {
       if (isGameOver || gameType !== 'shogi' || battleType !== 'bot' || sCurrentPlayer !== botSide) {
-        isBotThinking = false;
-        return;
+        isBotThinking = false; return;
       }
-
-      if (gameMode === 'evolved') {
-        const boughtMsg = shogiBotMaybeBuy(botSide);
-        if (boughtMsg) {
-          renderShogi();
-        }
-      }
-
+      if (gameMode === 'evolved' && shogiBotMaybeBuy(botSide)) renderShogi();
       const bestAction = chooseBestShogiMove(botSide);
       isBotThinking = false;
-
       if (!bestAction) {
-        isGameOver = true;
-        renderShogi();
+        isGameOver = true; renderShogi();
         setMessage(`${sPlayerLabel(botSide)}は指せる手がありません。${sPlayerLabel(botSide === SENTE ? GOTE : SENTE)}の勝利！`, true);
         return;
       }
-
-      if (bestAction.kind === 'board') {
-        sAttemptBoardMove(bestAction.fromR, bestAction.fromC, bestAction.toR, bestAction.toC, bestAction.promote);
-      } else if (bestAction.kind === 'hand') {
-        sExecuteDropMove(bestAction.type, bestAction.toR, bestAction.toC);
-      }
+      if (bestAction.kind === 'board') sAttemptBoardMove(bestAction.fromR, bestAction.fromC, bestAction.toR, bestAction.toC, bestAction.promote);
+      else if (bestAction.kind === 'hand') sExecuteDropMove(bestAction.type, bestAction.toR, bestAction.toC);
     }, 520);
   }
 
   function shogiBotMaybeBuy(botSide) {
-    const pt = sPoints[botSide];
-    const buffs = sBuffs[botSide];
-
+    const pt = sPoints[botSide], buffs = sBuffs[botSide];
     if (pt >= 300 && !buffs.allProm) {
-      sPoints[botSide] -= 300;
-      buffs.allProm = true;
-      for (let r = 0; r < 9; r++) {
-        for (let c = 0; c < 9; c++) {
-          const p = sBoard[r][c];
-          if (p && p.owner === botSide && PIECE_INFO[p.type].canPromote) {
-            p.promoted = true;
-          }
-        }
+      sPoints[botSide] -= 300; buffs.allProm = true;
+      for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+        const p = sBoard[r][c];
+        if (p && p.owner === botSide && PIECE_INFO[p.type].canPromote) p.promoted = true;
       }
       setMessage(`🔥${sPlayerLabel(botSide)}が「全成」を購入！`, true);
       return true;
     }
-
     if (pt >= 80 && hasAnyPromotablePieceOnBoard(botSide)) {
       sPoints[botSide] -= 50;
-      let bestTarget = null;
-      let bestVal = -1;
-      for (let r = 0; r < 9; r++) {
-        for (let c = 0; c < 9; c++) {
-          const p = sBoard[r][c];
-          if (p && p.owner === botSide && PIECE_INFO[p.type].canPromote && !p.promoted) {
-            const gain = PIECE_INFO[p.type].promVal - PIECE_INFO[p.type].baseVal;
-            if (gain > bestVal) {
-              bestVal = gain;
-              bestTarget = { r, c };
-            }
-          }
+      let bestTarget = null, bestVal = -1;
+      for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+        const p = sBoard[r][c];
+        if (p && p.owner === botSide && PIECE_INFO[p.type].canPromote && !p.promoted) {
+          const gain = PIECE_INFO[p.type].promVal - PIECE_INFO[p.type].baseVal;
+          if (gain > bestVal) { bestVal = gain; bestTarget = { r, c }; }
         }
       }
       if (bestTarget) {
@@ -2508,66 +2394,32 @@
         return true;
       }
     }
-
     const totalHand = SHOP_PIECES.reduce((acc, t) => acc + (sHands[botSide][t] || 0), 0);
     if (totalHand < 2 && pt >= 90) {
-      sPoints[botSide] -= 90;
-      sHands[botSide].HI = (sHands[botSide].HI || 0) + 1;
+      sPoints[botSide] -= 90; sHands[botSide].HI = (sHands[botSide].HI || 0) + 1;
       setMessage(`🛒${sPlayerLabel(botSide)}が「飛」を購入！`, true);
       return true;
     }
-    if (totalHand === 0 && pt >= 60) {
-      if (pt >= 45 && sTurnCount > 8) {
-        sPoints[botSide] -= 45;
-        sHands[botSide].GI = (sHands[botSide].GI || 0) + 1;
-        setMessage(`🛒${sPlayerLabel(botSide)}が「銀」を購入！`, true);
-        return true;
-      }
-      if (pt >= 15) {
-        sPoints[botSide] -= 15;
-        sHands[botSide].FU = (sHands[botSide].FU || 0) + 1;
-        setMessage(`🛒${sPlayerLabel(botSide)}が「歩」を購入！`, true);
-        return true;
-      }
-    }
-
     return false;
   }
 
-  function cloneShogiBoard(src) {
-    return src.map(row => row.map(cell => (cell ? { ...cell } : null)));
-  }
-
-  function cloneShogiHands(src) {
-    return {
-      [SENTE]: { ...src[SENTE] },
-      [GOTE]: { ...src[GOTE] }
-    };
-  }
+  function cloneShogiBoard(src) { return src.map(row => row.map(cell => (cell ? { ...cell } : null))); }
+  function cloneShogiHands(src) { return { [SENTE]: { ...src[SENTE] }, [GOTE]: { ...src[GOTE] } }; }
 
   function findKingPos(boardRef, player) {
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        const p = boardRef[r][c];
-        if (p && p.owner === player && isRoyalPiece(p)) {
-          return { r, c };
-        }
-      }
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const p = boardRef[r][c];
+      if (p && p.owner === player && isRoyalPiece(p)) return { r, c };
     }
     return null;
   }
 
   function getAttackersToSquare(boardRef, targetR, targetC, attackerOwner) {
     const attackers = [];
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        const p = boardRef[r][c];
-        if (!p || p.owner !== attackerOwner) continue;
-        const moves = getShogiPieceMoves(boardRef, r, c);
-        if (moves.some(m => m.r === targetR && m.c === targetC)) {
-          attackers.push({ r, c, piece: p });
-        }
-      }
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const p = boardRef[r][c];
+      if (!p || p.owner !== attackerOwner) continue;
+      if (getShogiPieceMoves(boardRef, r, c).some(m => m.r === targetR && m.c === targetC)) attackers.push({ r, c, piece: p });
     }
     return attackers;
   }
@@ -2575,210 +2427,71 @@
   function getThreatInfoOnSquare(boardRef, r, c, owner) {
     const opp = owner === SENTE ? GOTE : SENTE;
     const attackers = getAttackersToSquare(boardRef, r, c, opp);
-    if (attackers.length === 0) {
-      return { attacked: false, minAttackerVal: Infinity, defendersCount: 0 };
-    }
+    if (attackers.length === 0) return { attacked: false, minAttackerVal: Infinity, defendersCount: 0 };
     const defenders = getAttackersToSquare(boardRef, r, c, owner);
     let minAttackerVal = Infinity;
-    for (const att of attackers) {
-      const v = getPieceValue(att.piece);
-      if (v < minAttackerVal) minAttackerVal = v;
-    }
+    for (const att of attackers) { const v = getPieceValue(att.piece); if (v < minAttackerVal) minAttackerVal = v; }
     return { attacked: true, minAttackerVal, defendersCount: defenders.length };
-  }
-
-  function evaluateFormationScore(boardRef, player) {
-    let score = 0;
-    const king = findKingPos(boardRef, player);
-    if (!king) return -99999;
-
-    const isSente = player === SENTE;
-    const homeBackRow = isSente ? 8 : 0;
-    const homeSecondRow = isSente ? 7 : 1;
-    const homeThirdRow = isSente ? 6 : 2;
-
-    if (isSente) {
-      if (king.c >= 7) score += 28;
-      if (king.r === 8 && king.c === 8) score += 35;
-      if (king.r === 8 && king.c === 7) score += 25;
-
-      for (let r = 6; r <= 8; r++) {
-        for (let c = 5; c <= 8; c++) {
-          const p = boardRef[r][c];
-          if (p && p.owner === SENTE && (p.type === 'KI' || p.type === 'GI')) {
-            score += 18;
-          }
-        }
-      }
-
-      for (let r = 0; r < 9; r++) {
-        for (let c = 0; c < 9; c++) {
-          const p = boardRef[r][c];
-          if (!p || p.owner !== SENTE) continue;
-          if (p.type === 'HI') {
-            if (p.promoted) score += 90;
-            else if (r <= 4) score += 45;
-            else if (c === 5 || c === 6) score += 18;
-          }
-          if (p.type === 'KA') {
-            if (p.promoted) score += 85;
-            else if (r <= 4) score += 35;
-          }
-          if (p.promoted) score += 40;
-        }
-      }
-    } else {
-      if (king.c <= 1) score += 28;
-      if (king.r === 0 && king.c === 0) score += 35;
-      if (king.r === 0 && king.c === 1) score += 25;
-
-      for (let r = 0; r <= 2; r++) {
-        for (let c = 0; c <= 3; c++) {
-          const p = boardRef[r][c];
-          if (p && p.owner === GOTE && (p.type === 'KI' || p.type === 'GI')) {
-            score += 18;
-          }
-        }
-      }
-
-      for (let r = 0; r < 9; r++) {
-        for (let c = 0; c < 9; c++) {
-          const p = boardRef[r][c];
-          if (!p || p.owner !== GOTE) continue;
-          if (p.type === 'HI') {
-            if (p.promoted) score += 90;
-            else if (r >= 4) score += 45;
-            else if (c === 4 || c === 3) score += 22;
-          }
-          if (p.type === 'KA') {
-            if (p.promoted) score += 85;
-            else if (r >= 4) score += 35;
-          }
-          if (p.promoted) score += 40;
-        }
-      }
-    }
-
-    const pCorner1 = boardRef[homeBackRow][0];
-    if (pCorner1 && pCorner1.owner === player && pCorner1.type === 'KY' && sTurnCount > 10) score -= 8;
-    const pCorner2 = boardRef[homeBackRow][8];
-    if (pCorner2 && pCorner2.owner === player && pCorner2.type === 'KY' && sTurnCount > 10) score -= 8;
-
-    const pWalk3 = boardRef[homeThirdRow][4];
-    if (pWalk3 && pWalk3.owner === player && pWalk3.type === 'FU' && sTurnCount > 6) score -= 6;
-    const pWalk2 = boardRef[homeSecondRow][1];
-    if (pWalk2 && pWalk2.owner === player && pWalk2.type === 'HI' && sTurnCount > 8) score -= 10;
-
-    return score;
   }
 
   function evaluateShogiBoardState(boardRef, handsRef, botSide) {
     const oppSide = botSide === SENTE ? GOTE : SENTE;
-    const botRoyals = countRoyalsOnBoard(boardRef, botSide);
-    const oppRoyals = countRoyalsOnBoard(boardRef, oppSide);
-    if (oppRoyals === 0) return 999999;
-    if (botRoyals === 0) return -999999;
-
+    if (countRoyalsOnBoard(boardRef, oppSide) === 0) return 999999;
+    if (countRoyalsOnBoard(boardRef, botSide) === 0) return -999999;
     let total = 0;
-
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        const p = boardRef[r][c];
-        if (!p) continue;
-        let val = getPieceValue(p);
-
-        const inEnemyCamp = p.owner === SENTE ? r <= 2 : r >= 6;
-        if (inEnemyCamp && !isRoyalPiece(p)) {
-          val += (p.type === 'HI' || p.type === 'KA' || p.type === 'SU') ? 95 : 40;
-        }
-
-        const threat = getThreatInfoOnSquare(boardRef, r, c, p.owner);
-        if (threat.attacked && !isRoyalPiece(p)) {
-          if (threat.defendersCount === 0) {
-            val -= val * 0.85;
-          } else if (threat.minAttackerVal < val) {
-            val -= (val - threat.minAttackerVal) * 0.65;
-          } else {
-            val -= val * 0.15;
-          }
-        }
-
-        if (p.owner === botSide) total += val;
-        else total -= val;
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const p = boardRef[r][c];
+      if (!p) continue;
+      let val = getPieceValue(p);
+      const inEnemyCamp = p.owner === SENTE ? r <= 2 : r >= 6;
+      if (inEnemyCamp && !isRoyalPiece(p)) val += (p.type === 'HI' || p.type === 'KA' || p.type === 'SU') ? 95 : 40;
+      const threat = getThreatInfoOnSquare(boardRef, r, c, p.owner);
+      if (threat.attacked && !isRoyalPiece(p)) {
+        if (threat.defendersCount === 0) val -= val * 0.85;
+        else if (threat.minAttackerVal < val) val -= (val - threat.minAttackerVal) * 0.65;
+        else val -= val * 0.15;
       }
+      total += p.owner === botSide ? val : -val;
     }
-
     for (const type of SHOP_PIECES) {
-      const bCount = handsRef[botSide][type] || 0;
-      const oCount = handsRef[oppSide][type] || 0;
-      const handVal = PIECE_INFO[type].baseVal * 0.88;
-      total += (bCount - oCount) * handVal;
+      total += ((handsRef[botSide][type] || 0) - (handsRef[oppSide][type] || 0)) * PIECE_INFO[type].baseVal * 0.88;
     }
-
-    total += evaluateFormationScore(boardRef, botSide);
-    total -= evaluateFormationScore(boardRef, oppSide);
-
     return total;
-  }
-
-  function shouldBotPromoteMove(fromR, fromC, toR, toC) {
-    const piece = sBoard[fromR][fromC];
-    if (!piece || !PIECE_INFO[piece.type].canPromote || piece.promoted) return false;
-    return true;
   }
 
   function generateAllShogiActions(boardRef, handsRef, player) {
     const actions = [];
     const isAllProm = gameMode === 'evolved' && sBuffs[player].allProm;
-
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        const p = boardRef[r][c];
-        if (!p || p.owner !== player) continue;
-        const targets = getShogiPieceMoves(boardRef, r, c);
-        const info = PIECE_INFO[p.type];
-        const canPromHere = info.canPromote && !p.promoted;
-
-        for (const t of targets) {
-          if (canPromHere) {
-            if (isAllProm || mustPromote(p, t.r)) {
-              actions.push({ kind: 'board', fromR: r, fromC: c, toR: t.r, toC: t.c, promote: true });
-            } else if (isInPromotionZone(r, player, boardRef) || isInPromotionZone(t.r, player, boardRef)) {
-              actions.push({ kind: 'board', fromR: r, fromC: c, toR: t.r, toC: t.c, promote: true });
-              actions.push({ kind: 'board', fromR: r, fromC: c, toR: t.r, toC: t.c, promote: false });
-            } else {
-              actions.push({ kind: 'board', fromR: r, fromC: c, toR: t.r, toC: t.c, promote: false });
-            }
-          } else {
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const p = boardRef[r][c];
+      if (!p || p.owner !== player) continue;
+      const targets = getShogiPieceMoves(boardRef, r, c);
+      const canPromHere = PIECE_INFO[p.type].canPromote && !p.promoted;
+      for (const t of targets) {
+        if (canPromHere) {
+          if (isAllProm || mustPromote(p, t.r)) actions.push({ kind: 'board', fromR: r, fromC: c, toR: t.r, toC: t.c, promote: true });
+          else if (isInPromotionZone(r, player, boardRef) || isInPromotionZone(t.r, player, boardRef)) {
+            actions.push({ kind: 'board', fromR: r, fromC: c, toR: t.r, toC: t.c, promote: true });
             actions.push({ kind: 'board', fromR: r, fromC: c, toR: t.r, toC: t.c, promote: false });
-          }
-        }
+          } else actions.push({ kind: 'board', fromR: r, fromC: c, toR: t.r, toC: t.c, promote: false });
+        } else actions.push({ kind: 'board', fromR: r, fromC: c, toR: t.r, toC: t.c, promote: false });
       }
     }
-
     for (const type of SHOP_PIECES) {
       if ((handsRef[player][type] || 0) <= 0) continue;
-      const dropTargets = getShogiDropTargets(boardRef, player, type);
-      for (const dt of dropTargets) {
-        actions.push({ kind: 'hand', type, toR: dt.r, toC: dt.c });
-      }
+      for (const dt of getShogiDropTargets(boardRef, player, type)) actions.push({ kind: 'hand', type, toR: dt.r, toC: dt.c });
     }
-
     return actions;
   }
 
   function simulateShogiAction(boardRef, handsRef, player, action) {
-    const nextBoard = cloneShogiBoard(boardRef);
-    const nextHands = cloneShogiHands(handsRef);
+    const nextBoard = cloneShogiBoard(boardRef), nextHands = cloneShogiHands(handsRef);
     let captured = null;
-
     if (action.kind === 'board') {
       const piece = nextBoard[action.fromR][action.fromC];
       captured = nextBoard[action.toR][action.toC];
       const moved = { ...piece };
-      if (action.promote && PIECE_INFO[moved.type].canPromote) {
-        moved.promoted = true;
-      }
+      if (action.promote && PIECE_INFO[moved.type].canPromote) moved.promoted = true;
       nextBoard[action.toR][action.toC] = moved;
       nextBoard[action.fromR][action.fromC] = null;
       if (captured && !isRoyalPiece(captured) && captured.type !== 'SU') {
@@ -2787,418 +2500,596 @@
     } else if (action.kind === 'hand') {
       nextHands[player][action.type]--;
       const isAllProm = gameMode === 'evolved' && sBuffs[player].allProm;
-      nextBoard[action.toR][action.toC] = {
-        owner: player,
-        type: action.type,
-        promoted: isAllProm && PIECE_INFO[action.type].canPromote
-      };
+      nextBoard[action.toR][action.toC] = { owner: player, type: action.type, promoted: isAllProm && PIECE_INFO[action.type].canPromote };
     }
-
     return { nextBoard, nextHands, captured };
-  }
-
-  function evaluateMultiAttackAndCheck(nextBoard, player, movedPiece, toR, toC) {
-    const opp = player === SENTE ? GOTE : SENTE;
-    let bonus = 0;
-
-    const attacks = getShogiPieceMoves(nextBoard, toR, toC);
-    const valuableTargets = [];
-
-    for (const att of attacks) {
-      const target = nextBoard[att.r][att.c];
-      if (!target || target.owner !== opp) continue;
-      if (isRoyalPiece(target)) {
-        bonus += 130;
-      } else {
-        valuableTargets.push(getPieceValue(target));
-      }
-    }
-
-    if (valuableTargets.length >= 2) {
-      bonus += 140 + valuableTargets.reduce((a, b) => a + b * 0.25, 0);
-    } else if (valuableTargets.length === 1) {
-      bonus += valuableTargets[0] * 0.2;
-    }
-
-    if (gameMode === 'evolved') {
-      const captured = sBoard[toR] && sBoard[toR][toC];
-      if (captured && captured.owner === opp && !isRoyalPiece(captured)) {
-        bonus += PIECE_INFO[captured.type].points * 2.5;
-      }
-    }
-
-    return bonus;
   }
 
   function chooseBestShogiMove(botSide) {
     const oppSide = botSide === SENTE ? GOTE : SENTE;
     const actions = generateAllShogiActions(sBoard, sHands, botSide);
     if (actions.length === 0) return null;
-
-    let bestAction = actions[0];
-    let bestScore = -Infinity;
-
+    let bestAction = actions[0], bestScore = -Infinity;
     for (const act of actions) {
       const { nextBoard, nextHands, captured } = simulateShogiAction(sBoard, sHands, botSide, act);
-
-      if (countRoyalsOnBoard(nextBoard, oppSide) === 0) {
-        return act;
-      }
-
+      if (countRoyalsOnBoard(nextBoard, oppSide) === 0) return act;
       let score = evaluateShogiBoardState(nextBoard, nextHands, botSide);
-
-      const destR = act.toR;
-      const destC = act.toC;
-      const movedPiece = nextBoard[destR][destC];
-      const movedVal = getPieceValue(movedPiece);
-      const destThreat = getThreatInfoOnSquare(nextBoard, destR, destC, botSide);
-
-      if (destThreat.attacked) {
-        if (destThreat.defendersCount === 0) {
-          const capVal = captured ? getPieceValue(captured) : 0;
-          score -= (movedVal - capVal) * 0.95;
-        } else if (destThreat.minAttackerVal < movedVal && (!captured || getPieceValue(captured) < movedVal)) {
-          score -= (movedVal - destThreat.minAttackerVal) * 0.65;
-        }
-      }
-
-      score += evaluateMultiAttackAndCheck(nextBoard, botSide, movedPiece, destR, destC);
-
-      const oppActions = generateAllShogiActions(nextBoard, nextHands, oppSide);
-      if (oppActions.length > 0) {
-        let worstBotScoreAfterOpp = Infinity;
-        const sortedOpp = oppActions
-          .map(oa => {
-            const sim2 = simulateShogiAction(nextBoard, nextHands, oppSide, oa);
-            let quickOppGain = 0;
-            if (sim2.captured) {
-              quickOppGain += isRoyalPiece(sim2.captured) ? 100000 : getPieceValue(sim2.captured);
-            }
-            return { oa, sim2, quickOppGain };
-          })
-          .sort((a, b) => b.quickOppGain - a.quickOppGain)
-          .slice(0, 14);
-
-        for (const item of sortedOpp) {
-          if (countRoyalsOnBoard(item.sim2.nextBoard, botSide) === 0) {
-            worstBotScoreAfterOpp = -99999;
-            break;
-          }
-          const evalAfterOpp = evaluateShogiBoardState(item.sim2.nextBoard, item.sim2.nextHands, botSide);
-          if (evalAfterOpp < worstBotScoreAfterOpp) {
-            worstBotScoreAfterOpp = evalAfterOpp;
-          }
-        }
-
-        score = score * 0.45 + worstBotScoreAfterOpp * 0.55;
-      }
-
+      if (captured && !isRoyalPiece(captured) && gameMode === 'evolved') score += PIECE_INFO[captured.type].points * 2.5;
       score += (Math.random() - 0.5) * 4;
-
-      if (score > bestScore) {
-        bestScore = score;
-        bestAction = act;
-      }
+      if (score > bestScore) { bestScore = score; bestAction = act; }
     }
-
     return bestAction;
   }
 
-  // =========================================================
-  // 将棋：買い物（ショップ）システム
-  // =========================================================
   function openShop() {
     if (isGameOver || isBotThinking || gameMode !== 'evolved') return;
     if (battleType === 'bot' && sCurrentPlayer !== getHumanShogiSide()) return;
     if (sSelectPromoteTargetMode) return;
-
-    sSelected = null;
-    sValidTargets = [];
-    renderShogi();
-    renderShopModal();
+    sSelected = null; sValidTargets = []; renderShogi(); renderShopModal();
     document.getElementById('shop-modal').classList.remove('hidden');
   }
 
-  function closeShop() {
-    document.getElementById('shop-modal').classList.add('hidden');
-  }
+  function closeShop() { document.getElementById('shop-modal').classList.add('hidden'); }
 
   function renderShopModal() {
-    const pt = sPoints[sCurrentPlayer];
-    const buffs = sBuffs[sCurrentPlayer];
+    const pt = sPoints[sCurrentPlayer], buffs = sBuffs[sCurrentPlayer];
     document.getElementById('shop-current-pt').textContent = `所持: ${pt} pt`;
 
     const piecesGrid = document.getElementById('shop-pieces-grid');
     piecesGrid.innerHTML = '';
-
     for (const type of SHOP_PIECES) {
-      const info = PIECE_INFO[type];
-      const cost = info.points * 3;
+      const info = PIECE_INFO[type], cost = info.points * 3;
       const btn = document.createElement('button');
-      btn.className = 'shop-item';
-      btn.disabled = pt < cost;
-      btn.innerHTML = `
-        <div class="shop-item-top">
-          <span>駒：${info.name}</span>
-          <span class="shop-cost">${cost} pt</span>
-        </div>
-        <div class="shop-item-desc">持ち駒に「${info.name}」を1枚追加</div>
-      `;
+      btn.className = 'shop-item'; btn.disabled = pt < cost;
+      btn.innerHTML = `<div class="shop-item-top"><span>駒：${info.name}</span><span class="shop-cost">${cost} pt</span></div><div class="shop-item-desc">持ち駒に「${info.name}」を1枚追加</div>`;
       btn.onclick = () => buyPiece(type, cost);
       piecesGrid.appendChild(btn);
     }
 
     const specialList = document.getElementById('shop-special-list');
     specialList.innerHTML = '';
-
     const hasPromotable = hasAnyPromotablePieceOnBoard(sCurrentPlayer);
-    const btnProm = document.createElement('button');
-    btnProm.className = 'shop-item';
-    btnProm.disabled = pt < 50 || !hasPromotable;
-    btnProm.innerHTML = `
-      <div class="shop-item-top">
-        <span>成り（1つ選択）</span>
-        <span class="shop-cost">50 pt</span>
-      </div>
-      <div class="shop-item-desc">${hasPromotable ? '盤上の自分の駒1つを選んで即座に成る' : '成れる駒が盤上にありません'}</div>
-    `;
-    btnProm.onclick = () => buyPromoteOne();
-    specialList.appendChild(btnProm);
 
-    const btnExpand = document.createElement('button');
-    btnExpand.className = 'shop-item';
-    btnExpand.disabled = pt < 120 || buffs.expandProm;
-    btnExpand.innerHTML = `
-      <div class="shop-item-top">
-        <span>成範囲拡大 ${buffs.expandProm ? '(購入済)' : ''}</span>
-        <span class="shop-cost">120 pt</span>
-      </div>
-      <div class="shop-item-desc">駒が成れる相手陣地が1列分増える（永続）</div>
-    `;
-    btnExpand.onclick = () => buyExpandProm();
-    specialList.appendChild(btnExpand);
+    const addSpecial = (title, cost, desc, disabled, onClick) => {
+      const btn = document.createElement('button');
+      btn.className = 'shop-item'; btn.disabled = disabled;
+      btn.innerHTML = `<div class="shop-item-top"><span>${title}</span><span class="shop-cost">${cost} pt</span></div><div class="shop-item-desc">${desc}</div>`;
+      btn.onclick = onClick;
+      specialList.appendChild(btn);
+    };
 
-    const btnNifu = document.createElement('button');
-    btnNifu.className = 'shop-item';
-    btnNifu.disabled = pt < 150 || buffs.allowNifu;
-    btnNifu.innerHTML = `
-      <div class="shop-item-top">
-        <span>二歩解禁 ${buffs.allowNifu ? '(購入済)' : ''}</span>
-        <span class="shop-cost">150 pt</span>
-      </div>
-      <div class="shop-item-desc">対局中、同じ縦列に歩を2つ以上置ける（永続）</div>
-    `;
-    btnNifu.onclick = () => buyAllowNifu();
-    specialList.appendChild(btnNifu);
-
-    const btnAllProm = document.createElement('button');
-    btnAllProm.className = 'shop-item';
-    btnAllProm.disabled = pt < 300 || buffs.allProm;
-    btnAllProm.innerHTML = `
-      <div class="shop-item-top">
-        <span>全成 ${buffs.allProm ? '(購入済)' : ''}</span>
-        <span class="shop-cost">300 pt</span>
-      </div>
-      <div class="shop-item-desc">盤上の全駒が成り、以降に置く駒も全て成った状態になる（永続）</div>
-    `;
-    btnAllProm.onclick = () => buyAllProm();
-    specialList.appendChild(btnAllProm);
+    addSpecial('成り（1つ選択）', 50, hasPromotable ? '盤上の自分の駒1つを選んで即座に成る' : '成れる駒が盤上にありません', pt < 50 || !hasPromotable, buyPromoteOne);
+    addSpecial(`成範囲拡大 ${buffs.expandProm ? '(購入済)' : ''}`, 120, '駒が成れる相手陣地が1列分増える（永続）', pt < 120 || buffs.expandProm, buyExpandProm);
+    addSpecial(`二歩解禁 ${buffs.allowNifu ? '(購入済)' : ''}`, 150, '対局中、同じ縦列に歩を2つ以上置ける（永続）', pt < 150 || buffs.allowNifu, buyAllowNifu);
+    addSpecial(`全成 ${buffs.allProm ? '(購入済)' : ''}`, 300, '盤上の全駒が成り、以降に置く駒も全て成った状態になる（永続）', pt < 300 || buffs.allProm, buyAllProm);
   }
 
   function hasAnyPromotablePieceOnBoard(player) {
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        const p = sBoard[r][c];
-        if (p && p.owner === player && PIECE_INFO[p.type].canPromote && !p.promoted) {
-          return true;
-        }
-      }
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const p = sBoard[r][c];
+      if (p && p.owner === player && PIECE_INFO[p.type].canPromote && !p.promoted) return true;
     }
     return false;
   }
 
   function buyPiece(type, cost) {
     if (sPoints[sCurrentPlayer] < cost) return;
-    sPoints[sCurrentPlayer] -= cost;
-    sHands[sCurrentPlayer][type] = (sHands[sCurrentPlayer][type] || 0) + 1;
-    closeShop();
-    setMessage(`買い物で「${PIECE_INFO[type].name}」を購入しました！ 続けて${sPlayerLabel(sCurrentPlayer)}の番`, true);
-    renderShogi();
+    sPoints[sCurrentPlayer] -= cost; sHands[sCurrentPlayer][type] = (sHands[sCurrentPlayer][type] || 0) + 1;
+    closeShop(); setMessage(`買い物で「${PIECE_INFO[type].name}」を購入しました！ 続けて${sPlayerLabel(sCurrentPlayer)}の番`, true); renderShogi();
   }
-
   function buyPromoteOne() {
     if (sPoints[sCurrentPlayer] < 50 || !hasAnyPromotablePieceOnBoard(sCurrentPlayer)) return;
-    sPoints[sCurrentPlayer] -= 50;
-    sSelectPromoteTargetMode = true;
-    closeShop();
-    setMessage('✨成らせたい盤上の自分の駒をクリックしてください！', true);
-    renderShogi();
+    sPoints[sCurrentPlayer] -= 50; sSelectPromoteTargetMode = true; closeShop();
+    setMessage('✨成らせたい盤上の自分の駒をクリックしてください！', true); renderShogi();
   }
-
   function buyExpandProm() {
     if (sPoints[sCurrentPlayer] < 120 || sBuffs[sCurrentPlayer].expandProm) return;
-    sPoints[sCurrentPlayer] -= 120;
-    sBuffs[sCurrentPlayer].expandProm = true;
-    closeShop();
-    setMessage('✨「成範囲拡大」を購入！ 成れる陣地が1列増えました！', true);
-    renderShogi();
+    sPoints[sCurrentPlayer] -= 120; sBuffs[sCurrentPlayer].expandProm = true; closeShop();
+    setMessage('✨「成範囲拡大」を購入！ 成れる陣地が1列増えました！', true); renderShogi();
   }
-
   function buyAllowNifu() {
     if (sPoints[sCurrentPlayer] < 150 || sBuffs[sCurrentPlayer].allowNifu) return;
-    sPoints[sCurrentPlayer] -= 150;
-    sBuffs[sCurrentPlayer].allowNifu = true;
-    closeShop();
-    setMessage('✨「二歩解禁」を購入！ 同じ列に歩を複数打てます！', true);
-    renderShogi();
+    sPoints[sCurrentPlayer] -= 150; sBuffs[sCurrentPlayer].allowNifu = true; closeShop();
+    setMessage('✨「二歩解禁」を購入！ 同じ列に歩を複数打てます！', true); renderShogi();
   }
-
   function buyAllProm() {
     if (sPoints[sCurrentPlayer] < 300 || sBuffs[sCurrentPlayer].allProm) return;
-    sPoints[sCurrentPlayer] -= 300;
-    sBuffs[sCurrentPlayer].allProm = true;
-
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        const p = sBoard[r][c];
-        if (p && p.owner === sCurrentPlayer && PIECE_INFO[p.type].canPromote) {
-          p.promoted = true;
-        }
-      }
+    sPoints[sCurrentPlayer] -= 300; sBuffs[sCurrentPlayer].allProm = true;
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const p = sBoard[r][c];
+      if (p && p.owner === sCurrentPlayer && PIECE_INFO[p.type].canPromote) p.promoted = true;
     }
-    closeShop();
-    setMessage('🔥「全成」発動！ 全ての駒が成り、以降置く駒も全て成ります！', true);
-    renderShogi();
+    closeShop(); setMessage('🔥「全成」発動！ 全ての駒が成り、以降置く駒も全て成ります！', true); renderShogi();
   }
 
-  // =========================================================
-  // 将棋：画面描画
-  // =========================================================
   function renderShogi() {
     const boardEl = document.getElementById('shogi-board');
     boardEl.innerHTML = '';
-
     const hideHints = isBotThinking || (battleType === 'bot' && sCurrentPlayer === getBotShogiSide());
     const validSet = hideHints ? new Set() : new Set(sValidTargets.map(t => `${t.r},${t.c}`));
 
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        const cell = document.createElement('div');
-        cell.className = 's-cell';
-
-        if (!hideHints && sSelected && sSelected.kind === 'board' && sSelected.r === r && sSelected.c === c) {
-          cell.classList.add('selected');
-        }
-        if (sLastMove && sLastMove.r === r && sLastMove.c === c) {
-          cell.classList.add('last-move');
-        }
-        if (validSet.has(`${r},${c}`)) {
-          cell.classList.add('valid-move');
-        }
-
-        const p = sBoard[r][c];
-        if (!hideHints && sSelectPromoteTargetMode && p && p.owner === sCurrentPlayer && PIECE_INFO[p.type].canPromote && !p.promoted) {
-          cell.classList.add('promote-target');
-        }
-
-        cell.onclick = () => sHandleCellClick(r, c);
-
-        if (p) {
-          const pieceEl = document.createElement('div');
-          pieceEl.className = 'shogi-piece';
-          if (p.owner === GOTE) pieceEl.classList.add('gote');
-          if (p.promoted) pieceEl.classList.add('promoted');
-          pieceEl.textContent = getPieceDisplayChar(p);
-          cell.appendChild(pieceEl);
-        }
-
-        boardEl.appendChild(cell);
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const cell = document.createElement('div');
+      cell.className = 's-cell';
+      if (!hideHints && sSelected && sSelected.kind === 'board' && sSelected.r === r && sSelected.c === c) cell.classList.add('selected');
+      if (sLastMove && sLastMove.r === r && sLastMove.c === c) cell.classList.add('last-move');
+      if (validSet.has(`${r},${c}`)) cell.classList.add('valid-move');
+      const p = sBoard[r][c];
+      if (!hideHints && sSelectPromoteTargetMode && p && p.owner === sCurrentPlayer && PIECE_INFO[p.type].canPromote && !p.promoted) cell.classList.add('promote-target');
+      cell.onclick = () => sHandleCellClick(r, c);
+      if (p) {
+        const pieceEl = document.createElement('div');
+        pieceEl.className = 'shogi-piece';
+        if (p.owner === GOTE) pieceEl.classList.add('gote');
+        if (p.promoted) pieceEl.classList.add('promoted');
+        pieceEl.textContent = getPieceDisplayChar(p);
+        cell.appendChild(pieceEl);
       }
+      boardEl.appendChild(cell);
     }
 
     renderKomadai('komadai-gote', GOTE, '後手 持ち駒：');
     renderKomadai('komadai-sente', SENTE, '先手 持ち駒：');
-
     document.getElementById('card-p1').classList.toggle('turn', !isGameOver && sCurrentPlayer === SENTE);
     document.getElementById('card-p2').classList.toggle('turn', !isGameOver && sCurrentPlayer === GOTE);
 
-    const senteRoyalCount = countRoyalsOnBoard(sBoard, SENTE);
-    const goteRoyalCount = countRoyalsOnBoard(sBoard, GOTE);
+    const senteRoyalCount = countRoyalsOnBoard(sBoard, SENTE), goteRoyalCount = countRoyalsOnBoard(sBoard, GOTE);
     const asakuraSub1 = shogiVariant === 'asakura' ? ` (王系:${senteRoyalCount})` : '';
     const asakuraSub2 = shogiVariant === 'asakura' ? ` (玉系:${goteRoyalCount})` : '';
-
     if (gameMode === 'normal') {
-      document.getElementById('score-p1').textContent = '先手 (王)';
-      document.getElementById('sub-p1').textContent = `通常ルール${asakuraSub1}`;
-      document.getElementById('score-p2').textContent = '後手 (玉)';
-      document.getElementById('sub-p2').textContent = `通常ルール${asakuraSub2}`;
-      document.getElementById('buffs-p1').innerHTML = '';
-      document.getElementById('buffs-p2').innerHTML = '';
+      document.getElementById('score-p1').textContent = '先手 (王)'; document.getElementById('sub-p1').textContent = `通常ルール${asakuraSub1}`;
+      document.getElementById('score-p2').textContent = '後手 (玉)'; document.getElementById('sub-p2').textContent = `通常ルール${asakuraSub2}`;
+      document.getElementById('buffs-p1').innerHTML = ''; document.getElementById('buffs-p2').innerHTML = '';
     } else {
-      document.getElementById('score-p1').textContent = `${sPoints[SENTE]} pt`;
-      document.getElementById('sub-p1').textContent = `進化版${asakuraSub1}`;
-      document.getElementById('score-p2').textContent = `${sPoints[GOTE]} pt`;
-      document.getElementById('sub-p2').textContent = `進化版${asakuraSub2}`;
-
-      renderBuffTags('buffs-p1', SENTE);
-      renderBuffTags('buffs-p2', GOTE);
+      document.getElementById('score-p1').textContent = `${sPoints[SENTE]} pt`; document.getElementById('sub-p1').textContent = `進化版${asakuraSub1}`;
+      document.getElementById('score-p2').textContent = `${sPoints[GOTE]} pt`; document.getElementById('sub-p2').textContent = `進化版${asakuraSub2}`;
+      renderBuffTags('buffs-p1', SENTE); renderBuffTags('buffs-p2', GOTE);
     }
-
     const shopBtn = document.getElementById('open-shop-btn');
-    if (gameMode === 'evolved') {
-      const humanTurn = battleType !== 'bot' || sCurrentPlayer === getHumanShogiSide();
-      shopBtn.disabled = isGameOver || isBotThinking || !humanTurn;
-    }
+    if (gameMode === 'evolved') shopBtn.disabled = isGameOver || isBotThinking || (battleType === 'bot' && sCurrentPlayer !== getHumanShogiSide());
   }
 
   function renderBuffTags(elId, player) {
-    const el = document.getElementById(elId);
-    const b = sBuffs[player];
-    const tags = [];
+    const b = sBuffs[player], tags = [];
     if (b.expandProm) tags.push('成範囲拡大');
     if (b.allowNifu) tags.push('二歩解禁');
     if (b.allProm) tags.push('全成');
-    el.innerHTML = tags.map(t => `<span class="buff-tag">${t}</span>`).join('');
+    document.getElementById(elId).innerHTML = tags.map(t => `<span class="buff-tag">${t}</span>`).join('');
   }
 
   function renderKomadai(elId, player, labelText) {
     const el = document.getElementById(elId);
     el.innerHTML = `<span class="komadai-label">${labelText}</span>`;
-
     const hand = sHands[player];
     let hasAny = false;
     for (const type of SHOP_PIECES) {
       const count = hand[type] || 0;
       if (count <= 0) continue;
       hasAny = true;
-
       const btn = document.createElement('button');
       btn.className = 'hand-piece-btn';
-      if (sSelected && sSelected.kind === 'hand' && sCurrentPlayer === player && sSelected.type === type) {
-        btn.classList.add('selected');
-      }
-      const canUse = !isGameOver && !isBotThinking && sCurrentPlayer === player && (battleType !== 'bot' || player === getHumanShogiSide());
-      btn.disabled = !canUse;
+      if (sSelected && sSelected.kind === 'hand' && sCurrentPlayer === player && sSelected.type === type) btn.classList.add('selected');
+      btn.disabled = !(!isGameOver && !isBotThinking && sCurrentPlayer === player && (battleType !== 'bot' || player === getHumanShogiSide()));
       btn.innerHTML = `${PIECE_INFO[type].name}<span class="hand-count">${count}</span>`;
       btn.onclick = () => sHandleHandClick(player, type);
       el.appendChild(btn);
     }
+    if (!hasAny) el.innerHTML += `<span style="font-size:0.78rem; color:#777;">なし</span>`;
+  }
 
-    if (!hasAny) {
-      const emptySpan = document.createElement('span');
-      emptySpan.style.fontSize = '0.78rem';
-      emptySpan.style.color = '#777';
-      emptySpan.textContent = 'なし';
-      el.appendChild(emptySpan);
+  // =========================================================
+  // 3. マルバツゲーム（普通＆進化版）
+  // =========================================================
+  const T_P1 = 1; // ○
+  const T_P2 = 2; // ×
+  const TTT_LINES = [
+    [0,1,2], [3,4,5], [6,7,8],
+    [0,3,6], [1,4,7], [2,5,8],
+    [0,4,8], [2,4,6]
+  ];
+  const TTT_SIZE_LABEL = { 1: '小', 2: '中', 3: '大' };
+
+  let tBoard = []; // 各マスはスタック配列 [{player, size}, ...]
+  let tHands = { [T_P1]: {}, [T_P2]: {} };
+  let tCurrentPlayer = T_P1;
+  let tTurnCount = 0;
+  let tSelected = null; // { kind: 'hand', size } | { kind: 'board', idx }
+  let tWinLine = null;
+
+  function getHumanTttSide() { return turnOrder === 'first' ? T_P1 : T_P2; }
+  function getBotTttSide() { return turnOrder === 'first' ? T_P2 : T_P1; }
+
+  function tPlayerLabel(p) {
+    const sym = p === T_P1 ? '○' : '×';
+    if (battleType !== 'bot') return p === T_P1 ? `P1(${sym})` : `P2(${sym})`;
+    return p === getHumanTttSide() ? `${sym}(あなた)` : `${sym}(Bot)`;
+  }
+
+  function initTtt() {
+    tBoard = Array.from({ length: 9 }, () => []);
+    tHands = {
+      [T_P1]: { 1: 2, 2: 2, 3: 2 },
+      [T_P2]: { 1: 2, 2: 2, 3: 2 }
+    };
+    tCurrentPlayer = T_P1;
+    tTurnCount = 0;
+    tSelected = null;
+    tWinLine = null;
+    isGameOver = false;
+    isBotThinking = false;
+
+    if (battleType === 'bot') {
+      if (turnOrder === 'first') {
+        document.getElementById('title-p1').textContent = '先攻 ○ (あなた)';
+        document.getElementById('title-p2').textContent = '後攻 × (Bot)';
+      } else {
+        document.getElementById('title-p1').textContent = '先攻 ○ (Bot)';
+        document.getElementById('title-p2').textContent = '後攻 × (あなた)';
+      }
+    } else {
+      document.getElementById('title-p1').textContent = '先攻 ○ (P1)';
+      document.getElementById('title-p2').textContent = '後攻 × (P2)';
     }
+
+    const box = document.getElementById('rules-box');
+    if (tttVariant === 'normal') {
+      box.innerHTML = `<strong>【普通のマルバツゲーム】</strong><br>縦・横・斜めのいずれかに自分のマークを3つ揃えたら勝利です。`;
+    } else {
+      box.innerHTML = `<strong>【進化版マルバツゲーム】</strong><br>・各自 <strong>大・中・小</strong> の駒を2個ずつ所持。<br>・より<strong>大きい駒</strong>なら、盤上の駒の上に重ねて隠せます。<br>・盤上の自分の駒を別のマスへ移動することも可能。<br>・<strong>先手1ターン目は5のマス（中央）に置けません</strong>（全サイズ禁止）。`;
+    }
+
+    setMessage(`${tPlayerLabel(T_P1)}の番です${tttVariant === 'evolved' ? '（1手目は5のマス禁止）' : ''}`);
+    renderTtt();
+
+    if (battleType === 'bot' && tCurrentPlayer === getBotTttSide()) {
+      scheduleTttBotMove();
+    }
+  }
+
+  function tTopPiece(boardRef, idx) {
+    const stack = boardRef[idx];
+    return stack.length > 0 ? stack[stack.length - 1] : null;
+  }
+
+  function tFindWinner(boardRef) {
+    for (const line of TTT_LINES) {
+      const a = tTopPiece(boardRef, line[0]);
+      const b = tTopPiece(boardRef, line[1]);
+      const c = tTopPiece(boardRef, line[2]);
+      if (a && b && c && a.player === b.player && b.player === c.player) {
+        return { winner: a.player, line };
+      }
+    }
+    return null;
+  }
+
+  function tCanPlaceOn(boardRef, idx, size, turnCount, isFirstPlayer) {
+    if (tttVariant === 'evolved' && turnCount === 0 && isFirstPlayer && idx === 4) return false;
+    const top = tTopPiece(boardRef, idx);
+    if (!top) return true;
+    if (tttVariant === 'normal') return false;
+    return size > top.size;
+  }
+
+  function tGetAllMoves(boardRef, handsRef, player, turnCount) {
+    const moves = [];
+    const isFirst = player === T_P1;
+
+    if (tttVariant === 'normal') {
+      for (let i = 0; i < 9; i++) {
+        if (tCanPlaceOn(boardRef, i, 2, turnCount, isFirst)) {
+          moves.push({ kind: 'hand', size: 2, to: i });
+        }
+      }
+      return moves;
+    }
+
+    // 手持ちから配置
+    for (const size of [3, 2, 1]) {
+      if ((handsRef[player][size] || 0) <= 0) continue;
+      for (let i = 0; i < 9; i++) {
+        if (tCanPlaceOn(boardRef, i, size, turnCount, isFirst)) {
+          moves.push({ kind: 'hand', size, to: i });
+        }
+      }
+    }
+
+    // 盤上から移動
+    for (let from = 0; from < 9; from++) {
+      const top = tTopPiece(boardRef, from);
+      if (!top || top.player !== player) continue;
+      for (let to = 0; to < 9; to++) {
+        if (from === to) continue;
+        if (tCanPlaceOn(boardRef, to, top.size, turnCount, isFirst)) {
+          moves.push({ kind: 'board', from, to, size: top.size });
+        }
+      }
+    }
+    return moves;
+  }
+
+  function tCloneBoard(src) { return src.map(stack => stack.map(item => ({ ...item }))); }
+  function tCloneHands(src) { return { [T_P1]: { ...src[T_P1] }, [T_P2]: { ...src[T_P2] } }; }
+
+  function tApplyMoveSim(boardRef, handsRef, player, move) {
+    const nb = tCloneBoard(boardRef);
+    const nh = tCloneHands(handsRef);
+    if (move.kind === 'hand') {
+      if (tttVariant === 'evolved') nh[player][move.size]--;
+      nb[move.to].push({ player, size: move.size });
+    } else {
+      const piece = nb[move.from].pop();
+      nb[move.to].push(piece);
+    }
+    return { nb, nh };
+  }
+
+  function tHandleTrayClick(player, size) {
+    if (isGameOver || isBotThinking || gameType !== 'ttt' || tttVariant !== 'evolved') return;
+    if (battleType === 'bot' && player !== getHumanTttSide()) return;
+    if (player !== tCurrentPlayer) return;
+    if ((tHands[player][size] || 0) <= 0) return;
+
+    if (tSelected && tSelected.kind === 'hand' && tSelected.size === size) tSelected = null;
+    else tSelected = { kind: 'hand', size };
+    renderTtt();
+  }
+
+  function tHandleCellClick(idx) {
+    if (isGameOver || isBotThinking || gameType !== 'ttt') return;
+    if (battleType === 'bot' && tCurrentPlayer !== getHumanTttSide()) return;
+
+    if (tttVariant === 'normal') {
+      if (tCanPlaceOn(tBoard, idx, 2, tTurnCount, tCurrentPlayer === T_P1)) {
+        tExecuteMove({ kind: 'hand', size: 2, to: idx });
+      }
+      return;
+    }
+
+    // すでに選択中で、置ける先をクリックしたら実行
+    if (tSelected) {
+      if (tSelected.kind === 'hand') {
+        if (tCanPlaceOn(tBoard, idx, tSelected.size, tTurnCount, tCurrentPlayer === T_P1)) {
+          tExecuteMove({ kind: 'hand', size: tSelected.size, to: idx });
+          return;
+        }
+      } else if (tSelected.kind === 'board') {
+        if (tSelected.idx === idx) {
+          tSelected = null; renderTtt(); return;
+        }
+        const top = tTopPiece(tBoard, tSelected.idx);
+        if (top && tCanPlaceOn(tBoard, idx, top.size, tTurnCount, tCurrentPlayer === T_P1)) {
+          tExecuteMove({ kind: 'board', from: tSelected.idx, to: idx, size: top.size });
+          return;
+        }
+      }
+    }
+
+    // 盤上の自分の駒を選択
+    const top = tTopPiece(tBoard, idx);
+    if (top && top.player === tCurrentPlayer) {
+      tSelected = { kind: 'board', idx };
+      renderTtt();
+    } else if (tTurnCount === 0 && tCurrentPlayer === T_P1 && idx === 4) {
+      setMessage('先手1ターン目は中央（5のマス）に置けません！', true);
+    }
+  }
+
+  function tExecuteMove(move) {
+    if (move.kind === 'hand') {
+      if (tttVariant === 'evolved') tHands[tCurrentPlayer][move.size]--;
+      tBoard[move.to].push({ player: tCurrentPlayer, size: move.size });
+    } else {
+      const piece = tBoard[move.from].pop();
+      tBoard[move.to].push(piece);
+    }
+
+    tSelected = null;
+    tTurnCount++;
+
+    const winInfo = tFindWinner(tBoard);
+    if (winInfo) {
+      isGameOver = true;
+      isBotThinking = false;
+      tWinLine = winInfo.line;
+      renderTtt();
+      setMessage(`勝負あり！ ${tPlayerLabel(winInfo.winner)}の勝利！`, true);
+      return;
+    }
+
+    if (tttVariant === 'normal' && tBoard.every(s => s.length > 0)) {
+      isGameOver = true;
+      isBotThinking = false;
+      renderTtt();
+      setMessage('引き分け！', true);
+      return;
+    }
+
+    tCurrentPlayer = tCurrentPlayer === T_P1 ? T_P2 : T_P1;
+    const nextMoves = tGetAllMoves(tBoard, tHands, tCurrentPlayer, tTurnCount);
+    if (nextMoves.length === 0) {
+      isGameOver = true;
+      isBotThinking = false;
+      renderTtt();
+      setMessage('置ける場所がありません。引き分け！', true);
+      return;
+    }
+
+    setMessage(`${tPlayerLabel(tCurrentPlayer)}の番です`);
+    renderTtt();
+
+    if (battleType === 'bot' && tCurrentPlayer === getBotTttSide()) {
+      scheduleTttBotMove();
+    }
+  }
+
+  function scheduleTttBotMove() {
+    const botSide = getBotTttSide();
+    isBotThinking = true;
+    setTimeout(() => {
+      if (isGameOver || gameType !== 'ttt' || battleType !== 'bot' || tCurrentPlayer !== botSide) {
+        isBotThinking = false; return;
+      }
+      const move = tChooseBotMove(botSide);
+      isBotThinking = false;
+      if (move) tExecuteMove(move);
+    }, 450);
+  }
+
+  function tChooseBotMove(botSide) {
+    const oppSide = botSide === T_P1 ? T_P2 : T_P1;
+    const moves = tGetAllMoves(tBoard, tHands, botSide, tTurnCount);
+    if (moves.length === 0) return null;
+
+    // 1. 自分が即勝ちできる手があれば最優先
+    for (const m of moves) {
+      const { nb } = tApplyMoveSim(tBoard, tHands, botSide, m);
+      const w = tFindWinner(nb);
+      if (w && w.winner === botSide) return m;
+    }
+
+    // 2. 次に置かれたら負ける箇所を必ず潰す（相手の即勝ち手を防ぐ）
+    const safeMoves = moves.filter(m => {
+      const { nb, nh } = tApplyMoveSim(tBoard, tHands, botSide, m);
+      const oppMoves = tGetAllMoves(nb, nh, oppSide, tTurnCount + 1);
+      for (const om of oppMoves) {
+        const { nb: nb2 } = tApplyMoveSim(nb, nh, oppSide, om);
+        const w2 = tFindWinner(nb2);
+        if (w2 && w2.winner === oppSide) return false;
+      }
+      return true;
+    });
+
+    const pool = safeMoves.length > 0 ? safeMoves : moves;
+
+    // 3. 中央 → 角 → 大きい駒の温存・リーチ作成で評価
+    let bestMove = pool[0], bestScore = -Infinity;
+    for (const m of pool) {
+      let score = 0;
+      const { nb } = tApplyMoveSim(tBoard, tHands, botSide, m);
+
+      if (m.to === 4) score += 35;
+      if ([0, 2, 6, 8].includes(m.to)) score += 20;
+
+      // 自分の2連リーチ数を評価
+      for (const line of TTT_LINES) {
+        const tops = line.map(i => tTopPiece(nb, i));
+        const myCount = tops.filter(p => p && p.player === botSide).length;
+        const oppCount = tops.filter(p => p && p.player === oppSide).length;
+        if (myCount === 2 && oppCount === 0) score += 25;
+        if (oppCount === 2 && myCount === 0) score -= 40;
+      }
+
+      if (tttVariant === 'evolved') {
+        if (m.kind === 'hand') score -= m.size * 3; // 大を無駄遣いしすぎない
+        const prevTop = tTopPiece(tBoard, m.to);
+        if (prevTop && prevTop.player === oppSide) score += 22; // 相手の駒を隠す手を加点
+      }
+
+      score += (Math.random() - 0.5) * 4;
+      if (score > bestScore) { bestScore = score; bestMove = m; }
+    }
+    return bestMove;
+  }
+
+  function renderTtt() {
+    const boardEl = document.getElementById('ttt-board');
+    boardEl.innerHTML = '';
+
+    for (let i = 0; i < 9; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'ttt-cell';
+
+      const numSpan = document.createElement('span');
+      numSpan.className = 'ttt-cell-num';
+      numSpan.textContent = String(i + 1);
+      cell.appendChild(numSpan);
+
+      if (tWinLine && tWinLine.includes(i)) cell.classList.add('win-cell');
+      if (tttVariant === 'evolved' && tTurnCount === 0 && tCurrentPlayer === T_P1 && i === 4) {
+        cell.classList.add('restricted');
+      }
+      if (tSelected && tSelected.kind === 'board' && tSelected.idx === i) {
+        cell.classList.add('selected');
+      }
+
+      // 移動・配置先のハイライト
+      if (!isGameOver && tSelected) {
+        const sizeToCheck = tSelected.kind === 'hand' ? tSelected.size : (tTopPiece(tBoard, tSelected.idx)?.size || 0);
+        if (tSelected.kind === 'hand' || tSelected.idx !== i) {
+          if (tCanPlaceOn(tBoard, i, sizeToCheck, tTurnCount, tCurrentPlayer === T_P1)) {
+            cell.classList.add('valid-target');
+          }
+        }
+      }
+
+      const top = tTopPiece(tBoard, i);
+      if (top) {
+        const mark = document.createElement('div');
+        mark.className = `ttt-mark ${top.player === T_P1 ? 'p1' : 'p2'} size-${top.size}`;
+        mark.textContent = top.player === T_P1 ? '○' : '×';
+        cell.appendChild(mark);
+
+        if (tttVariant === 'evolved' && tBoard[i].length > 1) {
+          const badge = document.createElement('span');
+          badge.className = 'ttt-stack-badge';
+          badge.textContent = `重:${tBoard[i].length}`;
+          cell.appendChild(badge);
+        }
+      }
+
+      cell.onclick = () => tHandleCellClick(i);
+      boardEl.appendChild(cell);
+    }
+
+    const trayP1 = document.getElementById('ttt-tray-p1');
+    const trayP2 = document.getElementById('ttt-tray-p2');
+    if (tttVariant === 'evolved') {
+      trayP1.classList.remove('hidden');
+      trayP2.classList.remove('hidden');
+      renderTttTray(trayP1, T_P1, '先攻 ○ 手持ち');
+      renderTttTray(trayP2, T_P2, '後攻 × 手持ち');
+    } else {
+      trayP1.classList.add('hidden');
+      trayP2.classList.add('hidden');
+    }
+
+    document.getElementById('card-p1').classList.toggle('turn', !isGameOver && tCurrentPlayer === T_P1);
+    document.getElementById('card-p2').classList.toggle('turn', !isGameOver && tCurrentPlayer === T_P2);
+
+    document.getElementById('score-p1').textContent = '○';
+    document.getElementById('score-p2').textContent = '×';
+    document.getElementById('sub-p1').textContent = tttVariant === 'evolved'
+      ? `大${tHands[T_P1][3]} 中${tHands[T_P1][2]} 小${tHands[T_P1][1]}` : '普通ルール';
+    document.getElementById('sub-p2').textContent = tttVariant === 'evolved'
+      ? `大${tHands[T_P2][3]} 中${tHands[T_P2][2]} 小${tHands[T_P2][1]}` : '普通ルール';
+  }
+
+  function renderTttTray(el, player, label) {
+    const canInteract = !isGameOver && !isBotThinking && player === tCurrentPlayer && (battleType !== 'bot' || player === getHumanTttSide());
+    el.innerHTML = `<span class="ttt-tray-label">${label}</span>`;
+    const wrap = document.createElement('div');
+    wrap.className = 'ttt-tray-pieces';
+
+    for (const size of [3, 2, 1]) {
+      const count = tHands[player][size] || 0;
+      const btn = document.createElement('button');
+      btn.className = `ttt-tray-btn ${player === T_P1 ? 'p1' : 'p2'}`;
+      if (tSelected && tSelected.kind === 'hand' && tCurrentPlayer === player && tSelected.size === size) {
+        btn.classList.add('selected');
+      }
+      btn.disabled = !canInteract || count <= 0;
+      btn.textContent = `${TTT_SIZE_LABEL[size]} ×${count}`;
+      btn.onclick = () => tHandleTrayClick(player, size);
+      wrap.appendChild(btn);
+    }
+    el.appendChild(wrap);
   }
 
   // 初期表示用の盤面描画
   oBoard = Array.from({ length: 8 }, () => Array(8).fill(O_EMPTY));
-  oBoard[3][3] = O_WHITE;
-  oBoard[3][4] = O_BLACK;
-  oBoard[4][3] = O_BLACK;
-  oBoard[4][4] = O_WHITE;
+  oBoard[3][3] = O_WHITE; oBoard[3][4] = O_BLACK;
+  oBoard[4][3] = O_BLACK; oBoard[4][4] = O_WHITE;
   renderOthello();
   updateTurnOrderUI();
 </script>
