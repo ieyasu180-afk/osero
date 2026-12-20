@@ -1941,7 +1941,7 @@
   }
 
   // =========================================================
-  // 2. 将棋＆朝倉将棋実装（二手指し削除済み）
+  // 2. 将棋＆朝倉将棋実装（二手指し削除済み＋王手優先Bot対応）
   // =========================================================
   const SENTE = 1;
   const GOTE = 2;
@@ -2486,20 +2486,93 @@
     return { nextBoard, nextHands, captured };
   }
 
-  function chooseBestShogiMove(botSide) {
-    const oppSide = botSide === SENTE ? GOTE : SENTE;
-    const actions = generateAllShogiActions(sBoard, sHands, botSide);
-    if (actions.length === 0) return null;
-    let bestAction = actions[0], bestScore = -Infinity;
+  // 王手をかけている相手駒の座標リストを返す（朝倉将棋の「太」も含む王系対象）
+  function getCheckingAttackers(boardRef, defender) {
+    const attacker = defender === SENTE ? GOTE : SENTE;
+    const royalTargets = new Set();
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = boardRef[r][c];
+        if (p && p.owner === defender && isRoyalPiece(p)) {
+          royalTargets.add(`${r},${c}`);
+        }
+      }
+    }
+    if (royalTargets.size === 0) return [];
+
+    const checkers = [];
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = boardRef[r][c];
+        if (!p || p.owner !== attacker) continue;
+        const moves = getShogiPieceMoves(boardRef, r, c);
+        if (moves.some(m => royalTargets.has(`${m.r},${m.c}`))) {
+          checkers.push({ r, c });
+        }
+      }
+    }
+    return checkers;
+  }
+
+  function isKingInCheck(boardRef, defender) {
+    return getCheckingAttackers(boardRef, defender).length > 0;
+  }
+
+  function pickHighestScoredAction(actions, botSide) {
+    let bestAction = actions[0];
+    let bestScore = -Infinity;
     for (const act of actions) {
       const { nextBoard, nextHands, captured } = simulateShogiAction(sBoard, sHands, botSide, act);
-      if (countRoyalsOnBoard(nextBoard, oppSide) === 0) return act;
       let score = evaluateShogiBoardState(nextBoard, nextHands, botSide);
-      if (captured && !isRoyalPiece(captured) && gameMode === 'evolved') score += PIECE_INFO[captured.type].points * 2.5;
+      if (captured && !isRoyalPiece(captured) && gameMode === 'evolved') {
+        score += PIECE_INFO[captured.type].points * 2.5;
+      }
       score += (Math.random() - 0.5) * 4;
       if (score > bestScore) { bestScore = score; bestAction = act; }
     }
     return bestAction;
+  }
+
+  function chooseBestShogiMove(botSide) {
+    const oppSide = botSide === SENTE ? GOTE : SENTE;
+    const actions = generateAllShogiActions(sBoard, sHands, botSide);
+    if (actions.length === 0) return null;
+
+    // ⓪（特例）プレイヤー側の王（王系すべて）を取って即勝ちできる手があれば最優先
+    for (const act of actions) {
+      const { nextBoard } = simulateShogiAction(sBoard, sHands, botSide, act);
+      if (countRoyalsOnBoard(nextBoard, oppSide) === 0) {
+        return act;
+      }
+    }
+
+    // 王手をかけられている場合の優先処理（①王手駒取り → ②王手回避）
+    const checkers = getCheckingAttackers(sBoard, botSide);
+    if (checkers.length > 0) {
+      const checkerSet = new Set(checkers.map(ch => `${ch.r},${ch.c}`));
+
+      // ① 王手をかけた駒を取り、かつ王手を解除できる手
+      const captureCheckerActions = actions.filter(act => {
+        if (act.kind !== 'board') return false;
+        if (!checkerSet.has(`${act.toR},${act.toC}`)) return false;
+        const { nextBoard } = simulateShogiAction(sBoard, sHands, botSide, act);
+        return !isKingInCheck(nextBoard, botSide);
+      });
+      if (captureCheckerActions.length > 0) {
+        return pickHighestScoredAction(captureCheckerActions, botSide);
+      }
+
+      // ② 王手をかけた駒が取れないときは、王を動かす／合駒する／持ち駒を打って王手を回避する手
+      const escapeActions = actions.filter(act => {
+        const { nextBoard } = simulateShogiAction(sBoard, sHands, botSide, act);
+        return !isKingInCheck(nextBoard, botSide);
+      });
+      if (escapeActions.length > 0) {
+        return pickHighestScoredAction(escapeActions, botSide);
+      }
+    }
+
+    return pickHighestScoredAction(actions, botSide);
   }
 
   function openShop() {
