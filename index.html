@@ -1106,14 +1106,11 @@
   let isGameOver = true;
   let isBotThinking = false;
 
-  // 'base' -> 'shogi_variant' | 'ttt_variant' | 'handicap' -> 'mode' -> 'shogi_500pt'
   let setupStep = 'base';
 
-  // オセロ用ハンデ
   let othelloHandicapTarget = 'none';
   let othelloCornerHandicap = false;
 
-  // 将棋用ハンデ
   let shogiHandicapSubStep = 1;
   let shogiHandicapsByRole = {
     firstRole: new Set(),
@@ -1941,7 +1938,7 @@
   }
 
   // =========================================================
-  // 2. 将棋＆朝倉将棋実装（二手指し削除済み＋王手優先Bot対応）
+  // 2. 将棋＆朝倉将棋実装（自王安全優先＋王手優先Bot対応）
   // =========================================================
   const SENTE = 1;
   const GOTE = 2;
@@ -2486,7 +2483,6 @@
     return { nextBoard, nextHands, captured };
   }
 
-  // 王手をかけている相手駒の座標リストを返す（朝倉将棋の「太」も含む王系対象）
   function getCheckingAttackers(boardRef, defender) {
     const attacker = defender === SENTE ? GOTE : SENTE;
     const royalTargets = new Set();
@@ -2546,13 +2542,20 @@
       }
     }
 
+    // 動かしたあとに自陣の王（王系）が取られない手だけを基本候補にする
+    const safeActions = actions.filter(act => {
+      const { nextBoard } = simulateShogiAction(sBoard, sHands, botSide, act);
+      return !isKingInCheck(nextBoard, botSide);
+    });
+    const candidatePool = safeActions.length > 0 ? safeActions : actions;
+
     // 王手をかけられている場合の優先処理（①王手駒取り → ②王手回避）
     const checkers = getCheckingAttackers(sBoard, botSide);
     if (checkers.length > 0) {
       const checkerSet = new Set(checkers.map(ch => `${ch.r},${ch.c}`));
 
       // ① 王手をかけた駒を取り、かつ王手を解除できる手
-      const captureCheckerActions = actions.filter(act => {
+      const captureCheckerActions = candidatePool.filter(act => {
         if (act.kind !== 'board') return false;
         if (!checkerSet.has(`${act.toR},${act.toC}`)) return false;
         const { nextBoard } = simulateShogiAction(sBoard, sHands, botSide, act);
@@ -2563,7 +2566,7 @@
       }
 
       // ② 王手をかけた駒が取れないときは、王を動かす／合駒する／持ち駒を打って王手を回避する手
-      const escapeActions = actions.filter(act => {
+      const escapeActions = candidatePool.filter(act => {
         const { nextBoard } = simulateShogiAction(sBoard, sHands, botSide, act);
         return !isKingInCheck(nextBoard, botSide);
       });
@@ -2572,7 +2575,7 @@
       }
     }
 
-    return pickHighestScoredAction(actions, botSide);
+    return pickHighestScoredAction(candidatePool, botSide);
   }
 
   function openShop() {
