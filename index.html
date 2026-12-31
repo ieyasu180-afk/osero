@@ -2279,7 +2279,7 @@
   }
   function initTtt() {
     tBoard = Array.from({ length: 9 }, () => []);
-    tHands = { [T_P1]: { 1:2, 2:2, 3:2 }, [T_P2]: { 1:2, 2:2, 3:2 } };
+    tHands = { [T_P1]: { 1:3, 2:2, 3:2 }, [T_P2]: { 1:3, 2:2, 3:2 } };
     tCurrentPlayer = T_P1; tTurnCount = 0; tSelected = null; tWinLine = null; isGameOver = false; isBotThinking = false;
     if (onlineActive) { document.getElementById('title-p1').textContent = '先攻 ○ (ホスト)'; document.getElementById('title-p2').textContent = '後攻 × (ゲスト)'; }
     else if (battleType === 'bot') { document.getElementById('title-p1').textContent = turnOrder === 'first' ? '先攻 ○ (あなた)' : '先攻 ○ (Bot)'; document.getElementById('title-p2').textContent = turnOrder === 'first' ? '後攻 × (Bot)' : '後攻 × (あなた)'; }
