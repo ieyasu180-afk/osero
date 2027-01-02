@@ -1208,9 +1208,8 @@
     document.getElementById('title-p2').textContent = onlineActive ? 'ゲスト (2P)' : (battleType === 'bot' ? 'Bot' : '2P');
     document.getElementById('rules-box').innerHTML =
       '<strong>【石取り合いルール】</strong><br>' +
-      '・10〜100個の石を見て先攻・後攻を選択（2人対戦で被ったら1/2で抽選）。<br>' +
-      '・順番に1個か2個取って渡す。<strong>最後の1個を取った方が勝ち</strong>。<br>' +
-      '・Bot：残り3の倍数になるように取る。すでに3の倍数なら1個取る。';
+      '・10〜100個の石を見て先攻・後攻を選択（2人対戦で被ったら抽選）。<br>' +
+      '・順番に1個か2個取って渡す。<strong>最後の1個を取った方が勝ち</strong>。<br>' ;
     setMessage(`石が ${stoneCount} 個！ 先攻・後攻を決めてください`);
     renderStone();
   }
